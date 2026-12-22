@@ -4,18 +4,15 @@ window.CLOUD = {
   table: 'bookmarks'
 };
 
-/* 写入保护 + 界面增强：口令弹窗 / 口令按钮 / 收藏刷新按钮 / 仅本机保存开关；备忘录 memo.js，工具面板 panel.js */
+/* 写入保护 + 界面增强：口令弹窗 / 口令按钮 / 收藏刷新按钮 / 新增弹窗「本机保存」；备忘录 memo.js，工具面板 panel.js */
 (function () {
   var PASS_KEY = 'currency-desk.pass.v1';
   var MUTE_KEY = 'currency-desk.pass.mute.v1';
-  var LOCAL_KEY = 'currency-desk.localonly.v1';
 
   function getPass(){ try { return localStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; } }
   function setPass(v){ try { localStorage.setItem(PASS_KEY, v); } catch (e) {} }
   function isMuted(){ try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } }
   function setMuted(on){ try { localStorage.setItem(MUTE_KEY, on ? '1' : '0'); } catch (e) {} }
-  function isLocalOnly(){ try { return localStorage.getItem(LOCAL_KEY) === '1'; } catch (e) { return false; } }
-  function setLocalOnly(on){ try { localStorage.setItem(LOCAL_KEY, on ? '1' : '0'); } catch (e) {} }
 
   var CSS = ''
     + '.cd-spin svg{animation:cdsp .9s linear}'
@@ -23,11 +20,14 @@ window.CLOUD = {
     + '.cd-chk{display:flex;align-items:center;gap:9px;margin-top:12px;cursor:pointer;user-select:none;font-size:11.5px;color:#9aa7bd}'
     + '.cd-chk input{width:15px;height:15px;accent-color:#3ddc97;cursor:pointer;flex:none;margin:0}'
     + '.cd-chk span{line-height:1.4}'
-    + '.cd-chk.on{color:#b8f5d8}'
-    + '.field input[type=password]{letter-spacing:.18em}';
+    + '.field input[type=password]{letter-spacing:.18em}'
+    + '#mLocal{border-color:rgba(61,220,151,.42);color:#8ef0c4}'
+    + '#mLocal:hover{border-color:rgba(61,220,151,.75);color:#baffdd}';
 
   var pending = null;
+  var forceLocal = false;
   var els = {};
+  var injected = false;
 
   function buildUI(){
     var st = document.createElement('style');
@@ -92,32 +92,47 @@ window.CLOUD = {
 
     passBtn.onclick = function () { open({ mode: 'set' }); };
     refBtn.onclick = function () { refreshList(refBtn); };
-
-    injectLocalSwitch();
   }
 
-  /* 在「新增/编辑网址」弹窗里加一个「仅保存到本机」开关 */
-  function injectLocalSwitch(){
+  /* 在「新增网址 / 编辑」弹窗底部插入第三个按钮：本机保存 */
+  function ensureLocalBtn(){
+    if (injected) return;
     var modal = document.querySelector('#mask .modal');
-    if (!modal || document.getElementById('cdLocalChk')) return;
+    if (!modal) return;
     var foot = modal.querySelector('.modal-foot');
-    if (!foot) return;
+    var save = document.getElementById('mSave');
+    if (!foot || !save) return;
 
-    var row = document.createElement('label');
-    row.className = 'cd-chk';
-    row.id = 'cdLocalRow';
-    row.style.margin = '12px 0 0';
-    row.innerHTML = '<input type="checkbox" id="cdLocalChk"><span>仅保存到本机（不上云）</span>';
-    modal.insertBefore(row, foot);
+    var b = document.createElement('button');
+    b.className = 'btn';
+    b.id = 'mLocal';
+    b.type = 'button';
+    b.textContent = '本机保存';
+    b.title = '只存这台设备，不写入云端';
+    foot.insertBefore(b, save);
 
-    var chk = row.querySelector('input');
-    chk.checked = isLocalOnly();
-    row.classList.toggle('on', chk.checked);
-    chk.addEventListener('change', function () {
-      setLocalOnly(chk.checked);
-      row.classList.toggle('on', chk.checked);
-      if (typeof toast === 'function') toast(chk.checked ? '已切换：只存本机' : '已切换：保存到云端');
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      forceLocal = true;
+      save.click();
+      setTimeout(function () { forceLocal = false; }, 600);
     });
+
+    injected = true;
+  }
+
+  function watchModal(){
+    ensureLocalBtn();
+    if (injected) return;
+    var obs = new MutationObserver(function () { ensureLocalBtn(); if (injected) obs.disconnect(); });
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    var t = 0;
+    var iv = setInterval(function () {
+      ensureLocalBtn();
+      t += 1;
+      if (injected || t > 40) { clearInterval(iv); obs.disconnect(); }
+    }, 500);
   }
 
   function open(opt){
@@ -178,11 +193,6 @@ window.CLOUD = {
     setTimeout(function () { toast(msg); }, 2300);
   }
 
-  function localBox(){
-    var c = document.getElementById('cdLocalChk');
-    return !!(c && c.checked);
-  }
-
   function fakeLocalResponse(){
     try {
       return new Response('{"message":"local-only"}', { status: 403, headers: { 'Content-Type': 'application/json' } });
@@ -193,6 +203,7 @@ window.CLOUD = {
 
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
+    watchModal();
 
     ['memo.js', 'panel.js'].forEach(function (f) {
       var s = document.createElement('script');
@@ -221,8 +232,9 @@ window.CLOUD = {
       var saving = (m === 'POST' || m === 'PATCH');
       var writable = (saving || m === 'DELETE');
 
-      /* 勾了「仅保存到本机」：根本不发云端请求 */
-      if (saving && localBox()) {
+      /* 点了「本机保存」：不发云端请求，直接按本地保存收尾 */
+      if (saving && forceLocal) {
+        forceLocal = false;
         softToast('未保存云端 · 仅存在这台设备');
         return fakeLocalResponse();
       }
