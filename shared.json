@@ -1,0 +1,13 @@
+{
+  "updated": "2026-12-22",
+  "note": "这里是在线版页面会加载的共享收藏，向 items 里新增条目后，所有人打开页面都会看到。",
+  "items": [
+    { "title": "中国银行 · 外汇牌价", "url": "https://www.boc.cn/sourcedb/whpj/", "note": "每日各币种现汇买入/卖出价，做跟境收付前先看这里。", "tag": "金融" },
+    { "title": "中国人民银行", "url": "http://www.pbc.gov.cn", "note": "中间价与货币政策公告，汇率判断的官方口径。", "tag": "金融" },
+    { "title": "ExchangeRate-API", "url": "https://www.exchangerate-api.com", "note": "本页汇率数据来源，免费额度足够日常查看。", "tag": "工具" },
+    { "title": "飞书", "url": "https://www.feishu.cn", "note": "团队文档与消息，工作入口。", "tag": "工作" },
+    { "title": "GitHub", "url": "https://github.com", "note": "代码仓库与开源项目检索。", "tag": "学习" },
+    { "title": "Bam Silo Shop", "url": "https://bamsilostore.com", "note": "", "tag": "其他" },
+    { "title": "越南机器人老外", "url": "https://foodsaha.com", "note": "", "tag": "其他" }
+  ]
+}
