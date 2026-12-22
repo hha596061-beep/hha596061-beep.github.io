@@ -45,6 +45,7 @@ window.CLOUD = {
       +   '<label class="cd-chk"><input type="checkbox" id="cdPassMute"><span>下次不再提醒</span></label>'
       +   '<div class="modal-foot">'
       +     '<button class="btn" id="cdPassCancel">取消</button>'
+      +     '<button class="btn" id="cdPassLocal">本机保存</button>'
       +     '<button class="btn primary" id="cdPassOk">保存</button>'
       +   '</div>'
       + '</div>';
@@ -76,9 +77,11 @@ window.CLOUD = {
     els.mute = document.getElementById('cdPassMute');
     els.ok = document.getElementById('cdPassOk');
     els.cancel = document.getElementById('cdPassCancel');
+    els.local = document.getElementById('cdPassLocal');
 
     els.ok.onclick = function () { submit(); };
     els.cancel.onclick = function () { close(null); };
+    els.local.onclick = function () { close('local'); };
     mask.addEventListener('click', function (e) { if (e.target === mask) close(null); });
     els.input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
@@ -93,10 +96,11 @@ window.CLOUD = {
     opt = opt || {};
     els.title.textContent = opt.mode === 'ask' ? '需要口令' : '设置口令';
     els.sub.textContent = opt.mode === 'ask'
-      ? '这个操作需要口令才能写入共享收藏'
+      ? '输入口令可写入云端；只想留在这台设备就点「本机保存」'
       : '口令只保存在这台设备的浏览器里';
     els.input.value = getPass();
     els.mute.checked = isMuted();
+    els.local.style.display = opt.mode === 'ask' ? '' : 'none';
     els.mask.classList.add('show');
     setTimeout(function () { els.input.focus(); }, 60);
   }
@@ -141,6 +145,11 @@ window.CLOUD = {
     }
   }
 
+  function softToast(msg){
+    if (typeof toast !== 'function') return;
+    setTimeout(function () { toast(msg); }, 2300);
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
 
@@ -169,6 +178,10 @@ window.CLOUD = {
       if (isMuted()) return r;
 
       var v = await askPass();
+      if (v === 'local') {
+        softToast(m === 'DELETE' ? '未保存云端 · 刷新后这条还会回来' : '未保存云端 · 仅存在这台设备');
+        return r;
+      }
       if (v == null || !String(v).trim()) return r;
       return rawFetch(input, withToken(init));
     };
