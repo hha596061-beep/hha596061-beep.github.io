@@ -30,7 +30,7 @@ window.CLOUD = {
       return rawFetch(input, withToken(init)).then(function (r) {
         if ((r.status !== 401 && r.status !== 403) || (m !== 'POST' && m !== 'PATCH' && m !== 'DELETE')) return r;
         var v = null;
-        try { v = prompt('请输入口令', ''); } catch (e) { return r; }
+        try { v = prompt('请联系发布者申请指令', ''); } catch (e) { return r; }
         if (v == null || !v.trim()) return r;
         setPass(v.trim());
         return rawFetch(input, withToken(init));
