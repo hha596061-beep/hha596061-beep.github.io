@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Currency Desk · 汇率工作台</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#070b14;
+    --card:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+    --stroke:rgba(255,255,255,.09);
+    --stroke-strong:rgba(255,255,255,.16);
+    --txt:#eaf0fb;
+    --txt-2:#9aa7bd;
+    --txt-3:#67748c;
+    --accent:#3ddc97;
+    --accent-2:#37a9f5;
+    --danger:#ff6b7a;
+    --radius:20px;
+    --shadow:0 24px 60px -24px rgba(0,0,0,.85);
+    --font:"Inter","Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:var(--font);
+    color:var(--txt);
+    background:
+      radial-gradient(1100px 620px at 8% -10%, rgba(55,169,245,.20), transparent 62%),
+      radial-gradient(900px 620px at 92% 0%, rgba(61,220,151,.14), transparent 60%),
+      radial-gradient(760px 520px at 60% 110%, rgba(120,86,255,.16), transparent 62%),
+      var(--bg);
+    overflow:hidden;
+    letter-spacing:.01em;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(circle at 50% 40%,#000 20%,transparent 78%);
+  }
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:99px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.24)}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ===== 布局 ===== */
+  .app{
+    position:relative;z-index:2;
+    height:100vh;height:100dvh;
+    display:grid;
+    grid-template-columns:minmax(340px,33.33%) 1fr;
+    gap:16px;
+    padding:16px 18px 16px 16px;
+  }
+  .col-left{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
+  .col-right{min-width:0;min-height:0;display:flex}
+
+  .card{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--stroke);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(120% 80% at 50% -20%,rgba(255,255,255,.10),transparent 60%);
+    opacity:.8;
+  }
+
+  /* ===== 品牌条 ===== */
+  .brand{display:flex;align-items:center;gap:11px;padding:2px 4px}
+  .mark{
+    width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,#3ddc97,#37a9f5 62%,#7b6bff);
+    box-shadow:0 8px 22px -8px rgba(55,169,245,.9);
+    font-weight:700;font-size:17px;color:#04121a;
+  }
+  .brand h1{font-size:15.5px;font-weight:600;letter-spacing:.02em;line-height:1.2}
+  .brand p{font-size:11px;color:var(--txt-3);margin-top:2px;letter-spacing:.14em;text-transform:uppercase}
+  .clock{margin-left:auto;text-align:right}
+  .clock .t{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:#cfe0f7}
+  .clock .d{font-size:10.5px;color:var(--txt-3);margin-top:1px}
+
+  /* ===== 汇率卡 ===== */
+  .fx{flex:1 1 54%;display:flex;flex-direction:column;padding:16px 16px 12px;min-height:0}
+  .fx-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .fx-title{font-size:12px;font-weight:600;color:var(--txt-2);letter-spacing:.16em}
+  .status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--txt-3)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:pulse 2.4s infinite}
+  .dot.off{background:#ffb340;animation:none;box-shadow:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.55)}70%{box-shadow:0 0 0 7px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+  .icon-btn{
+    width:26px;height:26px;border-radius:9px;border:1px solid var(--stroke);background:rgba(255,255,255,.04);
+    color:var(--txt-2);display:grid;place-items:center;cursor:pointer;font-size:13px;transition:.18s;flex:none;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.1);color:#fff;border-color:var(--stroke-strong)}
+  .icon-btn.spin svg{animation:sp .9s linear}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .headline{margin:2px 0 8px;position:relative;padding-right:44px}
+  .hl-from{font-size:12.5px;color:var(--txt-2);font-variant-numeric:tabular-nums}
+  .hl-main{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:2px}
+  .hl-num{
+    font-size:clamp(30px,3.3vw,42px);font-weight:600;line-height:1.05;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#ffffff,#bcd6f5);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    word-break:break-all;
+  }
+  .hl-unit{font-size:clamp(17px,1.7vw,22px);font-weight:500;color:#cfe0f7}
+  .swap{
+    position:absolute;right:0;top:2px;width:36px;height:36px;border-radius:50%;
+    border:1px solid var(--stroke-strong);background:rgba(255,255,255,.06);color:#8fc6ff;
+    display:grid;place-items:center;cursor:pointer;transition:.2s;
+  }
+  .swap:hover{background:rgba(55,169,245,.22);color:#fff;transform:rotate(180deg)}
+  .meta{font-size:10.5px;color:var(--txt-3);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .meta b{color:#8fa2bf;font-weight:500}
+
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .row{
+    display:flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,.045);border:1px solid var(--stroke);border-radius:13px;
+    padding:0 8px 0 12px;height:44px;transition:.18s;
+  }
+  .row:focus-within{border-color:rgba(55,169,245,.55);background:rgba(55,169,245,.08);box-shadow:0 0 0 3px rgba(55,169,245,.1)}
+  .row input{
+    flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);
+    font-family:var(--font);font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;padding:0;
+  }
+  .pick{
+    flex:none;display:flex;align-items:center;gap:7px;border:0;border-left:1px solid var(--stroke);
+    background:none;color:var(--txt);cursor:pointer;padding:0 6px 0 12px;height:26px;font-family:var(--font);
+    transition:.16s;border-radius:0 8px 8px 0;
+  }
+  .pick:hover{color:#fff}
+  .pick .nm{font-size:13.5px;font-weight:500}
+  .pick .cd{font-size:10px;color:var(--txt-3);letter-spacing:.06em}
+  .pick .cv{font-size:9px;color:var(--txt-3);transform:scale(.9)}
+
+  /* 常看货币 */
+  .watch{margin-top:auto;padding-top:10px}
+  .watch-h{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--txt-3);margin-bottom:6px}
+  .watch-h em{font-style:normal;letter-spacing:.1em}
+  .watch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .chip{
+    display:flex;flex-direction:column;gap:1px;align-items:flex-start;
+    border:1px solid transparent;background:rgba(255,255,255,.03);border-radius:10px;
+    padding:5px 7px;cursor:pointer;transition:.16s;font-family:var(--font);text-align:left;
+  }
+  .chip:hover{background:rgba(61,220,151,.1);border-color:rgba(61,220,151,.3);transform:translateY(-1px)}
+  .chip b{font-size:10px;font-weight:600;color:var(--txt-2);letter-spacing:.06em}
+  .chip span{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:#dbe8fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+  /* ===== 计算器 ===== */
+  .calc{flex:1 1 46%;display:flex;flex-direction:column;padding:14px 14px 12px;min-height:0}
+  .calc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .calc-title{font-size:12px;font-weight:600;color:var(--txt-2);letter-spacing:.16em}
+  .calc-hint{font-size:9.5px;color:var(--txt-3)}
+  .screen{
+    flex:none;background:rgba(4,9,18,.55);border:1px solid var(--stroke);border-radius:13px;
+    padding:8px 12px;margin-bottom:9px;min-height:74px;display:flex;flex-direction:column;justify-content:center;
+  }
+  .sc-expr{
+    font-size:11.5px;color:var(--txt-3);text-align:right;height:15px;overflow:hidden;
+    white-space:nowrap;font-variant-numeric:tabular-nums;text-overflow:ellipsis;
+  }
+  .sc-main{
+    font-size:clamp(22px,2.2vw,29px);font-weight:600;text-align:right;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    color:#fff;margin-top:2px;
+  }
+  .sc-main.err{color:var(--danger)}
+  .keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:7px;min-height:0}
+  .key{
+    border:1px solid var(--stroke);background:rgba(255,255,255,.045);color:var(--txt);
+    border-radius:12px;font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;
+    transition:.12s;display:grid;place-items:center;user-select:none;min-height:0;
+  }
+  .key:hover{background:rgba(255,255,255,.1);border-color:var(--stroke-strong)}
+  .key:active{transform:scale(.96)}
+  .key.fn{color:#9fd8ff;font-size:14px;background:rgba(55,169,245,.1);border-color:rgba(55,169,245,.2)}
+  .key.fn:hover{background:rgba(55,169,245,.2)}
+  .key.op{color:var(--accent);font-size:17px;background:rgba(61,220,151,.09);border-color:rgba(61,220,151,.2)}
+  .key.op:hover{background:rgba(61,220,151,.19)}
+  .key.eq{
+    background:linear-gradient(160deg,#3ddc97,#22b487);color:#04121a;font-weight:700;font-size:18px;
+    border-color:transparent;box-shadow:0 8px 20px -10px rgba(61,220,151,.9);
+  }
+  .key.eq:hover{filter:brightness(1.08)}
+  .key.warn{color:#ffc4ca}
+  .key.warn:hover{background:rgba(255,107,122,.16);border-color:rgba(255,107,122,.3)}
+  .key sup{font-size:.72em}
+
+  /* ===== 书签区 ===== */
+  .bm{flex:1;display:flex;flex-direction:column;padding:18px 18px 14px;min-width:0;min-height:0}
+  .bm-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .bm-title{display:flex;align-items:baseline;gap:9px}
+  .bm-title h2{font-size:18px;font-weight:600;letter-spacing:.01em}
+  .bm-title .cnt{font-size:11px;color:var(--txt-3);font-variant-numeric:tabular-nums}
+  .search{
+    margin-left:auto;display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;
+    background:rgba(255,255,255,.045);border:1px solid var(--stroke);border-radius:11px;min-width:150px;flex:0 1 230px;
+    transition:.18s;
+  }
+  .search:focus-within{border-color:rgba(55,169,245,.5);background:rgba(55,169,245,.08);box-shadow:0 0 0 3px rgba(55,169,245,.1)}
+  .search svg{flex:none;opacity:.5}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font-family:var(--font);font-size:12.5px}
+  .search input::placeholder{color:var(--txt-3)}
+  .btn-add{
+    display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:11px;border:0;cursor:pointer;
+    background:linear-gradient(160deg,#3ddc97,#25b9d8);color:#04121a;font-family:var(--font);
+    font-size:12.5px;font-weight:600;letter-spacing:.02em;transition:.18s;
+    box-shadow:0 10px 24px -12px rgba(61,220,151,.95);flex:none;
+  }
+  .btn-add:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn-add:active{transform:translateY(0)}
+
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tag{
+    height:26px;padding:0 11px;border-radius:99px;border:1px solid var(--stroke);background:rgba(255,255,255,.03);
+    color:var(--txt-2);font-size:11.5px;font-family:var(--font);cursor:pointer;transition:.16s;display:flex;align-items:center;gap:5px;
+  }
+  .tag:hover{color:#fff;border-color:var(--stroke-strong)}
+  .tag.on{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.42);color:#b8f5d8}
+  .tag i{font-style:normal;font-size:10px;opacity:.6;font-variant-numeric:tabular-nums}
+
+  .grid{
+    flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));
+    gap:10px;align-content:start;padding:2px 4px 10px 2px;
+  }
+  .bk{
+    position:relative;border:1px solid var(--stroke);border-radius:15px;padding:12px 12px 10px;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+    display:flex;flex-direction:column;gap:8px;transition:.2s;overflow:hidden;min-height:118px;
+  }
+  .bk:hover{transform:translateY(-2px);border-color:var(--stroke-strong);box-shadow:0 18px 34px -22px rgba(0,0,0,.9);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02))}
+  .bk-top{display:flex;align-items:center;gap:9px;min-width:0}
+  .fav{
+    width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;
+    font-size:14px;font-weight:700;color:#06131c;letter-spacing:-.02em;
+  }
+  .bk-nm{min-width:0;flex:1}
+  .bk-nm h3{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+  .bk-nm .host{font-size:10.5px;color:var(--txt-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .bk-note{
+    font-size:11.5px;color:var(--txt-2);line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+    min-height:0;flex:1;cursor:text;
+  }
+  .bk-note.empty{color:var(--txt-3);font-style:italic;opacity:.75}
+  .bk-foot{display:flex;align-items:center;gap:6px;margin-top:auto}
+  .pill{
+    font-size:9.5px;padding:2px 7px;border-radius:99px;letter-spacing:.04em;
+    border:1px solid rgba(255,255,255,.13);color:var(--txt-2);
+  }
+  .act{
+    width:26px;height:26px;border-radius:8px;border:1px solid transparent;background:rgba(255,255,255,.05);
+    color:var(--txt-2);display:grid;place-items:center;cursor:pointer;transition:.15s;flex:none;
+  }
+  .act:hover{background:rgba(255,255,255,.13);color:#fff}
+  .act.open{margin-left:auto;width:auto;padding:0 9px;font-size:10.5px;font-family:var(--font);font-weight:500;color:#bff3dd;background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.25);gap:4px}
+  .act.open:hover{background:rgba(61,220,151,.24)}
+  .act.del:hover{background:rgba(255,107,122,.18);color:#ffc4ca}
+  .act.del.confirm{background:rgba(255,107,122,.22);color:#ffc4ca;font-size:9.5px;width:auto;padding:0 7px;font-family:var(--font)}
+  .empty-state{
+    grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;padding:56px 20px;color:var(--txt-3);text-align:center;
+  }
+  .empty-state .ico{font-size:32px;opacity:.5}
+  .empty-state p{font-size:12.5px;line-height:1.7}
+
+  /* ===== 弹窗 ===== */
+  .mask{
+    position:fixed;inset:0;z-index:60;display:none;place-items:center;
+    background:rgba(4,8,15,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:20px;
+  }
+  .mask.show{display:grid;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{
+    width:min(430px,100%);border-radius:20px;border:1px solid var(--stroke-strong);
+    background:linear-gradient(180deg,#131c2e,#0d1524);
+    box-shadow:0 40px 90px -30px #000;padding:20px;animation:pop .22s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  .modal h3{font-size:15px;font-weight:600;margin-bottom:2px}
+  .modal .sub{font-size:11px;color:var(--txt-3);margin-bottom:14px}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:11px;color:var(--txt-2);margin-bottom:5px;letter-spacing:.04em}
+  .field input,.field textarea,.field select{
+    width:100%;background:rgba(255,255,255,.05);border:1px solid var(--stroke);border-radius:11px;
+    padding:9px 11px;color:var(--txt);font-family:var(--font);font-size:12.5px;outline:0;transition:.16s;
+  }
+  .field textarea{resize:vertical;min-height:64px;line-height:1.6}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:rgba(55,169,245,.55);background:rgba(55,169,245,.08);box-shadow:0 0 0 3px rgba(55,169,245,.1)}
+  .field select option{background:#101a2b;color:#eaf0fb}
+  .modal-foot{display:flex;gap:9px;margin-top:16px}
+  .btn{
+    flex:1;height:38px;border-radius:11px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);
+    color:var(--txt);font-family:var(--font);font-size:12.5px;font-weight:500;cursor:pointer;transition:.16s;
+  }
+  .btn:hover{background:rgba(255,255,255,.12)}
+  .btn.primary{background:linear-gradient(160deg,#3ddc97,#25b9d8);color:#04121a;border-color:transparent;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.08)}
+
+  /* ===== 货币下拉 ===== */
+  .dd{
+    position:fixed;z-index:80;width:288px;max-height:340px;display:none;flex-direction:column;
+    border-radius:14px;border:1px solid var(--stroke-strong);background:#101a2b;
+    box-shadow:0 30px 70px -20px #000;overflow:hidden;animation:pop .14s ease;
+  }
+  .dd.show{display:flex}
+  .dd-search{padding:8px;border-bottom:1px solid var(--stroke);flex:none}
+  .dd-search input{
+    width:100%;background:rgba(255,255,255,.06);border:1px solid var(--stroke);border-radius:9px;
+    padding:7px 10px;color:var(--txt);font-family:var(--font);font-size:12px;outline:0;
+  }
+  .dd-list{overflow-y:auto;padding:6px;flex:1}
+  .dd-item{
+    display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;cursor:pointer;transition:.12s;
+  }
+  .dd-item:hover,.dd-item.hi{background:rgba(55,169,245,.16)}
+  .dd-item .c{font-size:11px;font-weight:600;color:#9fd8ff;width:34px;flex:none;letter-spacing:.04em}
+  .dd-item .n{font-size:12px;color:var(--txt);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dd-item .r{font-size:10.5px;color:var(--txt-3);font-variant-numeric:tabular-nums}
+  .dd-sec{font-size:9.5px;color:var(--txt-3);letter-spacing:.14em;padding:8px 9px 4px}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:120;
+    background:rgba(16,26,43,.96);border:1px solid var(--stroke-strong);color:#eaf0fb;
+    padding:10px 16px;border-radius:11px;font-size:12px;opacity:0;pointer-events:none;transition:.26s;
+    box-shadow:0 20px 50px -20px #000;display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .d{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+  @media (max-height:760px) and (min-width:1081px){
+    .fx{padding:12px 14px 10px}
+    .hl-num{font-size:clamp(26px,2.7vw,34px)}
+    .hl-unit{font-size:16px}
+    .headline{margin-bottom:6px}
+    .row{height:40px}
+    .watch{padding-top:6px}
+    .watch-grid{gap:4px}
+    .chip{padding:4px 6px}
+    .calc{padding:11px 12px 10px}
+    .screen{min-height:62px;margin-bottom:7px}
+    .keys{gap:6px}
+  }
+  @media (max-height:660px) and (min-width:1081px){
+    .watch{display:none}
+  }
+
+  @media (max-width:1080px){
+    body{overflow:auto}
+    .app{height:auto;min-height:100vh;grid-template-columns:1fr;padding:14px}
+    .col-left{min-height:0}
+    .fx,.calc{flex:none}
+    .grid{max-height:none;overflow:visible}
+    .watch-grid{grid-template-columns:repeat(4,1fr)}
+    .bm{margin-bottom:20px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 左栏：汇率 + 计算器 ================= -->
+  <div class="col-left">
+    <div class="brand">
+      <div class="mark">¥</div>
+      <div>
+        <h1>汇率工作台</h1>
+        <p>Currency Desk</p>
+      </div>
+      <div class="clock">
+        <div class="t" id="clockT">--:--</div>
+        <div class="d" id="clockD">加载中</div>
+      </div>
+    </div>
+
+    <section class="card fx">
+      <div class="fx-top">
+        <span class="fx-title">汇率换算</span>
+        <span class="status"><i class="dot" id="dot"></i><span id="statusTxt">连接中</span></span>
+        <button class="icon-btn" id="btnRefresh" title="刷新汇率" aria-label="刷新汇率">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+
+      <div class="headline">
+        <div class="hl-from"><span id="hlFrom">1 美元</span> 等于</div>
+        <div class="hl-main">
+          <span class="hl-num" id="hlNum">--</span>
+          <span class="hl-unit" id="hlTo">人民币</span>
+        </div>
+        <button class="swap" id="btnSwap" title="互换币种" aria-label="互换币种">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13"/><path d="M4 8l3-4 3 4"/><path d="M17 20V7"/><path d="M20 16l-3 4-3-4"/></svg>
+        </button>
+      </div>
+
+      <div class="meta">
+        <b id="metaTime">--</b>
+        <span>·</span>
+        <span id="metaSrc">数据源 ExchangeRate-API</span>
+        <span>·</span>
+        <span>仅供参考</span>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <input id="amtFrom" type="text" inputmode="decimal" value="1" spellcheck="false" aria-label="金额">
+          <button class="pick" id="pickFrom" data-side="from">
+            <span class="nm" id="nmFrom">美元</span><span class="cd" id="cdFrom">USD</span>
+            <svg class="cv" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="row">
+          <input id="amtTo" type="text" inputmode="decimal" value="0" spellcheck="false" aria-label="金额">
+          <button class="pick" id="pickTo" data-side="to">
+            <span class="nm" id="nmTo">人民币</span><span class="cd" id="cdTo">CNY</span>
+            <svg class="cv" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="watch">
+        <div class="watch-h"><em>常看货币 · 兑人民币</em><span id="watchHint">点击切换</span></div>
+        <div class="watch-grid" id="watchGrid"></div>
+      </div>
+    </section>
+
+    <section class="card calc">
+      <div class="calc-top">
+        <span class="calc-title">计算器</span>
+        <span class="calc-hint">支持键盘输入 · Enter =</span>
+      </div>
+      <div class="screen">
+        <div class="sc-expr" id="scExpr"></div>
+        <div class="sc-main" id="scMain">0</div>
+      </div>
+      <div class="keys" id="keys">
+        <button class="key fn" data-k="clear">C</button>
+        <button class="key fn" data-k="back"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-5 6"/><path d="M12 9l5 6"/></svg></button>
+        <button class="key fn" data-k="%">%</button>
+        <button class="key op" data-k="/">÷</button>
+
+        <button class="key" data-k="7">7</button>
+        <button class="key" data-k="8">8</button>
+        <button class="key" data-k="9">9</button>
+        <button class="key op" data-k="*">×</button>
+
+        <button class="key" data-k="4">4</button>
+        <button class="key" data-k="5">5</button>
+        <button class="key" data-k="6">6</button>
+        <button class="key op" data-k="-">−</button>
+
+        <button class="key" data-k="1">1</button>
+        <button class="key" data-k="2">2</button>
+        <button class="key" data-k="3">3</button>
+        <button class="key op" data-k="+">+</button>
+
+        <button class="key" data-k="neg">±</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key" data-k=".">.</button>
+        <button class="key eq" data-k="=">=</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= 右栏：网址收藏 ================= -->
+  <div class="col-right">
+    <section class="card bm">
+      <div class="bm-head">
+        <div class="bm-title">
+          <h2>我的网址</h2>
+          <span class="cnt" id="bmCount">0 条</span>
+        </div>
+        <div class="search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="bmSearch" type="text" placeholder="搜索名称 / 网址 / 备注" spellcheck="false">
+        </div>
+        <button class="btn-add" id="btnAdd">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          新增网址
+        </button>
+      </div>
+      <div class="tags" id="tagBar"></div>
+      <div class="grid" id="bmGrid"></div>
+    </section>
+  </div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="mTitle">新增网址</h3>
+    <div class="sub" id="mSub">收藏常用站点，随时点开并写下备注</div>
+    <div class="field">
+      <label>名称</label>
+      <input id="fName" type="text" placeholder="例如：中国银行外汇牌价" maxlength="40">
+    </div>
+    <div class="field">
+      <label>网址</label>
+      <input id="fUrl" type="text" placeholder="例如：www.boc.cn" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>备注</label>
+      <textarea id="fNote" placeholder="这个站点用来做什么？" maxlength="200"></textarea>
+    </div>
+    <div class="field">
+      <label>分类</label>
+      <select id="fTag"></select>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="mCancel">取消</button>
+      <button class="btn primary" id="mSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 货币下拉 -->
+<div class="dd" id="dd">
+  <div class="dd-search"><input id="ddSearch" type="text" placeholder="搜索币种 / 代码" spellcheck="false"></div>
+  <div class="dd-list" id="ddList"></div>
+</div>
+
+<div class="toast" id="toast"><i class="d"></i><span id="toastTxt"></span></div>
+
+<script>
+/* =========================================================
+   工具函数
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const POPULAR = ['USD','EUR','GBP','JPY','HKD','AUD','CAD','SGD','CHF','KRW','TWD','THB'];
+const WATCH = ['USD','EUR','GBP','JPY','HKD','AUD','CAD','SGD','CHF'];
+
+let nameMap = null;
+try {
+  const dn = new Intl.DisplayNames(['zh-CN'], { type: 'currency' });
+  nameMap = code => { try { return dn.of(code) || code; } catch(e){ return code; } };
+} catch(e) { nameMap = code => code; }
+
+const CN_FALLBACK = {CNY:'人民币',USD:'美元',EUR:'欧元',GBP:'英镑',JPY:'日元',HKD:'港币',AUD:'澳元',CAD:'加元',SGD:'新加坡元',CHF:'瑞士法郎',KRW:'韩元',TWD:'新台币',THB:'泰铢',NZD:'新西兰元',RUB:'卢布',INR:'印度卢比',AED:'阿联酋迪拉姆',SAR:'沙特里亚尔',MYR:'马来西亚林吉特',BRL:'巴西雷亚尔',ZAR:'南非兰特',TRY:'土耳其里拉',MXN:'墨西哥比索',IDR:'印尼盾',PHP:'菲律宾比索',VND:'越南盾',PLN:'波兰兹罗提',SEK:'瑞典克朗',NOK:'挪威克朗',DKK:'丹麦克朗',CZK:'捷克克朗',HUF:'匈牙利福林',ILS:'以色列谢克尔',EGP:'埃及镑',PKR:'巴基斯坦卢比',BDT:'孟加拉塔卡',NPR:'尼泊尔卢比',LKR:'斯里兰卡卢比',MMK:'缅元',KHR:'柬埔寨瑞尔',LAK:'老挝基普',MOP:'澳门元',BND:'文莱元',ISK:'冰岛克朗',RON:'罗马尼亚列伊',BGN:'保加利亚列弗',HRK:'克罗地亚库纳',UAH:'乌克兰格里夫纳',KZT:'哈萨克斯坦坚戈',ARS:'阿根廷比索',CLP:'智利比索',COP:'哥伦比亚比索',PEN:'秘鲁索尔',QAR:'卡塔尔里亚尔',KWD:'科威特第纳尔',BHD:'巴林第纳尔',OMR:'阿曼里亚尔',JOD:'约旦第纳尔',MAD:'摩洛哥迪拉姆',NGN:'尼日利亚奈拉',KES:'肯尼亚先令',GHS:'加纳塞地',TZS:'坦桑尼亚先令',UGX:'乌干达先令',MNT:'蒙古图格里克',FJD:'斐济元',XAF:'中非法郎',XOF:'西非法郎'};
+const curName = code => (CN_FALLBACK[code] || (nameMap ? nameMap(code) : code) || code);
+
+function fmt(n, maxDec){
+  if (n === null || n === undefined || !isFinite(n)) return '--';
+  const a = Math.abs(n);
+  let dec;
+  if (maxDec !== undefined) dec = maxDec;
+  else if (a >= 10000) dec = 2;
+  else if (a >= 100) dec = 2;
+  else if (a >= 1) dec = 4;
+  else if (a >= 0.01) dec = 4;
+  else dec = 6;
+  let s = n.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: dec });
+  if (a > 0 && a < 0.000001) s = n.toExponential(2);
+  return s;
+}
+function fmtHead(n){
+  if (!isFinite(n)) return '--';
+  const a = Math.abs(n);
+  if (a >= 1000) return fmt(n, 2);
+  if (a >= 1) return fmt(n, 2);
+  return fmt(n, 6);
+}
+function toast(msg){
+  $('toastTxt').textContent = msg;
+  const t = $('toast'); t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2100);
+}
+
+/* =========================================================
+   汇率
+   ========================================================= */
+const SNAPSHOT = {CNY:1,USD:0.1417,EUR:0.1204,GBP:0.1063,JPY:22.05,HKD:1.1043,KRW:196.5,AUD:0.2143,CAD:0.1965,SGD:0.1809,CHF:0.1129,TWD:4.47,THB:4.86,MYR:0.6003,NZD:0.2351,RUB:11.35,INR:12.62,AED:0.5205,SAR:0.5313,BRL:0.7712,ZAR:2.585,TRY:4.92,MXN:2.598,IDR:2218,PHP:8.12,VND:3618,PLN:0.5184,SEK:1.336,NOK:1.442,DKK:0.8981,CZK:3.062,HUF:49.6,ILS:0.4745,EGP:6.78,PKR:39.6,BDT:17.3,MOP:1.1377,BND:0.1809};
+
+const fx = {
+  rates: null,
+  from: 'USD', to: 'CNY',
+  amountFrom: 1,
+  lastEdit: 'from',
+  updated: null,
+  source: 'ExchangeRate-API',
+  live: false
+};
+
+function rate(from, to){
+  if (!fx.rates) return NaN;
+  const a = fx.rates[from], b = fx.rates[to];
+  if (!a || !b) return NaN;
+  return b / a;
+}
+
+async function fetchRates(manual){
+  const btn = $('btnRefresh');
+  if (manual) { btn.classList.add('spin'); }
+  const urls = [
+    'https://open.er-api.com/v6/latest/CNY',
+    'https://api.frankfurter.app/latest?from=CNY'
+  ];
+  for (const u of urls){
+    try{
+      const res = await fetch(u, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const j = await res.json();
+      let r = null;
+      if (j.rates) r = j.rates;
+      else if (j.result === 'success' && j.rates) r = j.rates;
+      if (!r) continue;
+      r.CNY = 1;
+      fx.rates = r;
+      fx.live = true;
+      const t = j.time_last_update_unix ? new Date(j.time_last_update_unix * 1000)
+              : j.date ? new Date(j.date + 'T16:00:00Z') : new Date();
+      fx.updated = t;
+      fx.source = u.includes('frankfurter') ? 'Frankfurter (ECB)' : 'ExchangeRate-API';
+      btn.classList.remove('spin');
+      renderAll();
+      if (manual) toast('汇率已更新');
+      return true;
+    } catch(e){ /* 尝试下一个源 */ }
+  }
+  btn.classList.remove('spin');
+  if (!fx.rates){
+    fx.rates = Object.assign({}, SNAPSHOT);
+    fx.live = false;
+    fx.updated = new Date();
+    fx.source = '内置参考汇率（离线）';
+    renderAll();
+  }
+  if (manual) toast('网络不可用，已使用内置参考汇率');
+  return false;
+}
+
+function syncAmounts(){
+  const r = rate(fx.from, fx.to);
+  if (!isFinite(r)) return;
+  if (fx.lastEdit === 'from'){
+    const v = fx.amountFrom;
+    $('amtTo').value = fmt(v * r, 6).replace(/,/g, '');
+  } else {
+    const v = parseFloat(String($('amtTo').value).replace(/,/g, '')) || 0;
+    $('amtFrom').value = fmt(v / r, 6).replace(/,/g, '');
+  }
+}
+
+function renderFx(){
+  const fromC = fx.from, toC = fx.to;
+  $('nmFrom').textContent = curName(fromC);
+  $('cdFrom').textContent = fromC;
+  $('nmTo').textContent = curName(toC);
+  $('cdTo').textContent = toC;
+
+  const amtFrom = parseFloat(String($('amtFrom').value).replace(/,/g, '')) || 0;
+  const amtTo = parseFloat(String($('amtTo').value).replace(/,/g, '')) || 0;
+  const showVal = fx.lastEdit === 'from' ? amtTo : amtFrom;
+  const showCur = fx.lastEdit === 'from' ? toC : fromC;
+  const showAmt = fx.lastEdit === 'from' ? amtFrom : amtTo;
+
+  $('hlFrom').textContent = fmt(showAmt, 6) + ' ' + curName(fx.lastEdit === 'from' ? fromC : toC);
+  $('hlNum').textContent = fmtHead(showVal);
+  $('hlTo').textContent = curName(showCur);
+
+  const dot = $('dot');
+  dot.classList.toggle('off', !fx.live);
+  $('statusTxt').textContent = fx.live ? '实时汇率' : '离线参考';
+
+  if (fx.updated){
+    const p = n => String(n).padStart(2, '0');
+    const d = fx.updated;
+    $('metaTime').textContent = `${d.getMonth()+1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())} · ${fx.source}`;
+  }
+
+  const grid = $('watchGrid');
+  grid.innerHTML = WATCH.map(c => {
+    const r = rate(c, 'CNY');
+    return `<button class="chip" data-code="${c}" title="1 ${curName(c)} = ${fmt(r,4)} 人民币">
+      <b>${c}</b><span>${fmt(r, 4)}</span></button>`;
+  }).join('');
+  grid.querySelectorAll('.chip').forEach(el => {
+    el.onclick = () => {
+      fx.from = el.dataset.code; fx.to = 'CNY';
+      fx.lastEdit = 'from';
+      syncAmounts(); renderFx();
+    };
+  });
+}
+
+function renderAll(){
+  if (!fx.rates) return;
+  syncAmounts();
+  renderFx();
+}
+
+$('amtFrom').addEventListener('input', e => {
+  fx.lastEdit = 'from';
+  fx.amountFrom = parseFloat(String(e.target.value).replace(/,/g, '')) || 0;
+  syncAmounts(); renderFx();
+});
+$('amtTo').addEventListener('input', () => {
+  fx.lastEdit = 'to';
+  syncAmounts(); renderFx();
+});
+['amtFrom','amtTo'].forEach(id => {
+  $(id).addEventListener('focus', () => {
+    fx.lastEdit = id === 'amtFrom' ? 'from' : 'to';
+  });
+});
+$('btnSwap').onclick = () => {
+  const f = fx.from;
+  fx.from = fx.to; fx.to = f;
+  const a = $('amtFrom').value;
+  $('amtFrom').value = $('amtTo').value;
+  $('amtTo').value = a;
+  fx.lastEdit = 'from';
+  renderFx();
+};
+$('btnRefresh').onclick = () => fetchRates(true);
+
+/* =========================================================
+   货币下拉
+   ========================================================= */
+let ddSide = null;
+function openDD(side){
+  ddSide = side;
+  const dd = $('dd');
+  const btn = side === 'from' ? $('pickFrom') : $('pickTo');
+  const r = btn.getBoundingClientRect();
+  dd.classList.add('show');
+  const w = Math.min(288, window.innerWidth - 24);
+  dd.style.width = w + 'px';
+  let left = r.right - w;
+  if (left < 12) left = 12;
+  dd.style.left = left + 'px';
+  let top = r.bottom + 8;
+  if (top + 340 > window.innerHeight - 12) top = Math.max(12, r.top - 348);
+  dd.style.top = top + 'px';
+  $('ddSearch').value = '';
+  renderDD('');
+  setTimeout(() => $('ddSearch').focus(), 30);
+}
+function closeDD(){ $('dd').classList.remove('show'); ddSide = null; }
+
+function renderDD(q){
+  const codes = Object.keys(fx.rates || SNAPSHOT)
+    .filter(c => /^[A-Z]{3}$/.test(c))
+    .sort((a,b) => a.localeCompare(b));
+  const ql = q.trim().toLowerCase();
+  const match = c => !ql || c.toLowerCase().includes(ql) || curName(c).toLowerCase().includes(ql);
+  const pop = POPULAR.filter(match).map(c => ({ c, pop: true }));
+  const rest = codes.filter(c => !POPULAR.includes(c) && match(c)).map(c => ({ c, pop: false }));
+  const list = pop.concat(rest);
+  if (!list.length){
+    $('ddList').innerHTML = `<div class="dd-sec">没有匹配的币种</div>`;
+    return;
+  }
+  let html = '';
+  if (pop.length) html += `<div class="dd-sec">常用币种</div>`;
+  pop.forEach(o => { html += itemHtml(o.c); });
+  if (rest.length) html += `<div class="dd-sec">全部币种</div>`;
+  rest.forEach(o => { html += itemHtml(o.c); });
+  $('ddList').innerHTML = html;
+  $('ddList').querySelectorAll('.dd-item').forEach(el => {
+    el.onclick = () => {
+      const code = el.dataset.c;
+      if (ddSide === 'from') fx.from = code; else fx.to = code;
+      closeDD();
+      fx.lastEdit = 'from';
+      syncAmounts(); renderFx();
+    };
+  });
+}
+function itemHtml(c){
+  const r = rate(c, 'CNY');
+  const sel = (ddSide === 'from' ? fx.from : fx.to) === c;
+  return `<div class="dd-item" data-c="${c}" style="${sel ? 'background:rgba(61,220,151,.12)' : ''}">
+    <span class="c">${c}</span><span class="n">${curName(c)}</span>
+    <span class="r">${isFinite(r) ? fmt(r,4) : ''}</span></div>`;
+}
+$('pickFrom').onclick = e => { e.stopPropagation(); ddSide === 'from' ? closeDD() : openDD('from'); };
+$('pickTo').onclick = e => { e.stopPropagation(); ddSide === 'to' ? closeDD() : openDD('to'); };
+$('dd').addEventListener('click', e => e.stopPropagation());
+$('ddSearch').addEventListener('input', e => renderDD(e.target.value));
+$('ddSearch').addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDD();
+  if (e.key === 'Enter'){
+    const first = $('ddList').querySelector('.dd-item');
+    if (first) first.click();
+  }
+});
+document.addEventListener('click', closeDD);
+window.addEventListener('resize', closeDD);
+
+/* =========================================================
+   计算器
+   ========================================================= */
+const calc = { expr: '' };
+
+function prettyExpr(s){
+  return s.replace(/\*/g, ' × ').replace(/\//g, ' ÷ ').replace(/\+/g, ' + ').replace(/(?<![eE])-(?!$)/g, ' − ');
+}
+
+function evalExpr(raw){
+  const s = raw.replace(/\s+/g, '').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/%/g,'/100');
+  if (!s) return NaN;
+  let i = 0;
+  const num = () => { let st = i; while (i < s.length && /[0-9.]/.test(s[i])) i++; if (st === i) throw new Error('e'); const v = parseFloat(s.slice(st,i)); if (isNaN(v)) throw new Error('e'); return v; };
+  const prim = () => {
+    if (s[i] === '('){ i++; const v = expr(); if (s[i] === ')') i++; return v; }
+    return num();
+  };
+  const unary = () => {
+    if (s[i] === '-'){ i++; return -unary(); }
+    if (s[i] === '+'){ i++; return unary(); }
+    return prim();
+  };
+  const term = () => {
+    let v = unary();
+    while (s[i] === '*' || s[i] === '/'){
+      const op = s[i++]; const r = unary();
+      v = op === '*' ? v * r : v / r;
+    }
+    return v;
+  };
+  function expr(){
+    let v = term();
+    while (s[i] === '+' || s[i] === '-'){
+      const op = s[i++]; const r = term();
+      v = op === '+' ? v + r : v - r;
+    }
+    return v;
+  }
+  const v = expr();
+  if (i !== s.length) throw new Error('e');
+  if (!isFinite(v)) throw new Error('e');
+  return v;
+}
+
+function renderCalc(){
+  $('scExpr').textContent = calc.expr ? prettyExpr(calc.expr) : '';
+  const main = $('scMain');
+  main.classList.remove('err');
+  if (!calc.expr){ main.textContent = '0'; return; }
+  const tailOp = /[+\-*/]$/.test(calc.expr);
+  const target = tailOp ? calc.expr.slice(0, -1) : calc.expr;
+  if (!target){ main.textContent = '0'; return; }
+  try{
+    const v = evalExpr(target);
+    main.textContent = fmt(v, 10).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  } catch(e){
+    main.textContent = tailOp ? '…' : '格式错误';
+    if (!tailOp) main.classList.add('err');
+  }
+}
+function calcInput(k){
+  const ops = ['+','-','*','/'];
+  if (k === 'clear'){ calc.expr = ''; renderCalc(); return; }
+  if (k === 'back'){ calc.expr = calc.expr.slice(0, -1); renderCalc(); return; }
+  if (k === '='){
+    if (!calc.expr) return;
+    try{
+      const v = evalExpr(calc.expr.replace(/[+\-*/]$/, ''));
+      calc.expr = String(Number(v.toPrecision(12)));
+      renderCalc();
+    } catch(e){ $('scMain').textContent = '格式错误'; $('scMain').classList.add('err'); }
+    return;
+  }
+  if (k === 'neg'){
+    if (!calc.expr){ calc.expr = '-'; renderCalc(); return; }
+    const m = calc.expr.match(/(-?)(\d*\.?\d*)$/);
+    if (m && m[2]){
+      const start = calc.expr.length - (m[1] + m[2]).length;
+      const head = calc.expr.slice(0, start);
+      calc.expr = head + (m[1] ? m[2] : '-' + m[2]);
+    } else {
+      calc.expr += '-';
+    }
+    renderCalc(); return;
+  }
+  if (ops.includes(k)){
+    if (!calc.expr){ if (k === '-') calc.expr = '-'; renderCalc(); return; }
+    if (ops.includes(calc.expr.slice(-1))) calc.expr = calc.expr.slice(0, -1) + k;
+    else calc.expr += k;
+    renderCalc(); return;
+  }
+  if (k === '%'){ calc.expr += '%'; renderCalc(); return; }
+  if (k === '.'){
+    const seg = calc.expr.split(/[+\-*/%()]/).pop();
+    if (seg.includes('.')) return;
+    calc.expr += seg === '' ? '0.' : '.';
+    renderCalc(); return;
+  }
+  const seg = calc.expr.split(/[+\-*/%()]/).pop();
+  if (seg === '0' && k !== '0') calc.expr = calc.expr.slice(0, -1) + k;
+  else if (seg.replace('-','').length >= 14) { }
+  else calc.expr += k;
+  renderCalc();
+}
+$('keys').addEventListener('click', e => {
+  const b = e.target.closest('.key');
+  if (!b) return;
+  calcInput(b.dataset.k);
+});
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  const k = e.key;
+  if (/^[0-9]$/.test(k)) { calcInput(k); e.preventDefault(); }
+  else if (k === '.') { calcInput('.'); e.preventDefault(); }
+  else if (k === '+') { calcInput('+'); e.preventDefault(); }
+  else if (k === '-') { calcInput('-'); e.preventDefault(); }
+  else if (k === '*') { calcInput('*'); e.preventDefault(); }
+  else if (k === '/') { calcInput('/'); e.preventDefault(); }
+  else if (k === '%') { calcInput('%'); e.preventDefault(); }
+  else if (k === 'Enter' || k === '=') { calcInput('='); e.preventDefault(); }
+  else if (k === 'Backspace') { calcInput('back'); e.preventDefault(); }
+  else if (k === 'Escape') { calcInput('clear'); e.preventDefault(); }
+});
+
+/* =========================================================
+   书签
+   ========================================================= */
+const TAGS = [
+  { k: '工作', c: '#37a9f5' },
+  { k: '金融', c: '#3ddc97' },
+  { k: '学习', c: '#b07bff' },
+  { k: '工具', c: '#ffb340' },
+  { k: '资讯', c: '#ff7a9c' },
+  { k: '其他', c: '#8fa2bf' }
+];
+const tagColor = k => (TAGS.find(t => t.k === k) || TAGS[5]).c;
+const KEY = 'currency-desk.bookmarks.v1';
+
+const SEED = [
+  { title:'中国银行 · 外汇牌价', url:'https://www.boc.cn/sourcedb/whpj/', note:'每日各币种现汇买入/卖出价，做跨境收付前先看这里。', tag:'金融' },
+  { title:'中国人民银行', url:'http://www.pbc.gov.cn', note:'中间价与货币政策公告，汇率判断的官方口径。', tag:'金融' },
+  { title:'ExchangeRate-API', url:'https://www.exchangerate-api.com', note:'本页汇率数据来源，免费额度足够日常查看。', tag:'工具' },
+  { title:'飞书', url:'https://www.feishu.cn', note:'团队文档与消息，工作入口。', tag:'工作' },
+  { title:'GitHub', url:'https://github.com', note:'代码仓库与开源项目检索。', tag:'学习' }
+];
+
+let bookmarks = [];
+let activeTag = '全部';
+let keyword = '';
+let editingId = null;
+let pendingDelete = null;
+
+function loadBm(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (raw){ bookmarks = JSON.parse(raw) || []; }
+    else {
+      bookmarks = SEED.map((s, i) => ({ id: 'b' + Date.now() + i, ...s, created: Date.now() }));
+      saveBm();
+    }
+  } catch(e){ bookmarks = SEED.map((s,i) => ({ id:'b'+i, ...s, created: Date.now() })); }
+}
+function saveBm(){
+  try{ localStorage.setItem(KEY, JSON.stringify(bookmarks)); }
+  catch(e){ toast('浏览器存储不可用，本次修改不会保留'); }
+}
+function hostOf(u){
+  try{ return new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, ''); }
+  catch(e){ return u.replace(/^https?:\/\//i, '').split('/')[0]; }
+}
+function normUrl(u){
+  u = u.trim();
+  if (!u) return '';
+  if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+function hueOf(s){
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  return h;
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function renderTags(){
+  const counts = {};
+  bookmarks.forEach(b => counts[b.tag] = (counts[b.tag] || 0) + 1);
+  const all = ['全部'].concat(TAGS.map(t => t.k));
+  $('tagBar').innerHTML = all.map(k => {
+    const n = k === '全部' ? bookmarks.length : (counts[k] || 0);
+    const on = activeTag === k ? ' on' : '';
+    return `<button class="tag${on}" data-t="${k}">${k}<i>${n}</i></button>`;
+  }).join('');
+  $('tagBar').querySelectorAll('.tag').forEach(el => {
+    el.onclick = () => { activeTag = el.dataset.t; renderBm(); };
+  });
+}
+
+function renderBm(){
+  const grid = $('bmGrid');
+  const list = bookmarks.filter(b => {
+    const okTag = activeTag === '全部' || b.tag === activeTag;
+    const q = keyword.trim().toLowerCase();
+    const okQ = !q || (b.title + ' ' + b.url + ' ' + (b.note || '') + ' ' + b.tag).toLowerCase().includes(q);
+    return okTag && okQ;
+  });
+  $('bmCount').textContent = bookmarks.length + ' 条';
+  renderTags();
+
+  if (!list.length){
+    grid.innerHTML = `<div class="empty-state">
+      <div class="ico">${bookmarks.length ? '🔍' : '🗂'}</div>
+      <p>${bookmarks.length ? '没有匹配的网址，换个关键词试试' : '还没有收藏任何网址，点右上角「新增网址」开始'}</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(b => {
+    const host = hostOf(b.url);
+    const h = hueOf(b.title || host);
+    const col = tagColor(b.tag);
+    const initial = (b.title || host).trim().charAt(0).toUpperCase();
+    return `<article class="bk" data-id="${b.id}">
+      <div class="bk-top">
+        <div class="fav" style="background:linear-gradient(145deg,hsl(${h} 85% 66%),hsl(${(h+42)%360} 82% 56%))">${esc(initial)}</div>
+        <div class="bk-nm">
+          <h3>${esc(b.title || host)}</h3>
+          <div class="host">${esc(host)}</div>
+        </div>
+      </div>
+      <div class="bk-note ${b.note ? '' : 'empty'}" data-act="edit" title="点击编辑备注">${b.note ? esc(b.note) : '添加备注…'}</div>
+      <div class="bk-foot">
+        <span class="pill" style="color:${col};border-color:${col}44;background:${col}14">${esc(b.tag || '其他')}</span>
+        <button class="act" data-act="edit" title="编辑">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </button>
+        <button class="act del" data-act="del" title="删除">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+        <button class="act open" data-act="open">
+          打开
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
+        </button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+$('bmGrid').addEventListener('click', e => {
+  const card = e.target.closest('.bk');
+  if (!card) return;
+  const b = bookmarks.find(x => x.id === card.dataset.id);
+  if (!b) return;
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const a = act.dataset.act;
+
+  if (a === 'open') openUrl(b.url);
+  if (a === 'edit') openModal(b);
+  if (a === 'del'){
+    if (pendingDelete === b.id){
+      bookmarks = bookmarks.filter(x => x.id !== b.id);
+      saveBm(); pendingDelete = null; renderBm(); toast('已删除');
+    } else {
+      pendingDelete = b.id;
+      document.querySelectorAll('.act.del.confirm').forEach(el => { el.classList.remove('confirm'); el.innerHTML = delIcon; });
+      act.classList.add('confirm');
+      act.innerHTML = '确认删除';
+      clearTimeout(renderBm._t);
+      renderBm._t = setTimeout(() => {
+        pendingDelete = null;
+        document.querySelectorAll('.act.del.confirm').forEach(el => { el.classList.remove('confirm'); el.innerHTML = delIcon; });
+      }, 3200);
+    }
+  }
+});
+const delIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`;
+
+function openUrl(u){
+  const url = normUrl(u);
+  let w = null;
+  try{ w = window.open(url, '_blank', 'noopener,noreferrer'); } catch(e){}
+  if (!w){
+    try{
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch(e){}
+  }
+  if (!w){
+    copyText(url);
+    toast('链接已复制，若未自动跳转可粘贴到浏览器打开');
+  }
+}
+function copyText(t){
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return; }
+  } catch(e){}
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); } catch(e){}
+  ta.remove();
+}
+
+function openModal(bm){
+  editingId = bm ? bm.id : null;
+  $('mTitle').textContent = bm ? '编辑网址' : '新增网址';
+  $('mSub').textContent = bm ? '修改名称、链接、备注或分类' : '收藏常用站点，随时点开并写下备注';
+  $('fName').value = bm ? bm.title : '';
+  $('fUrl').value = bm ? bm.url : '';
+  $('fNote').value = bm ? (bm.note || '') : '';
+  $('fTag').value = bm ? (bm.tag || '其他') : '工作';
+  $('mask').classList.add('show');
+  setTimeout(() => (bm ? $('fName') : $('fUrl')).focus(), 60);
+}
+function closeModal(){ $('mask').classList.remove('show'); editingId = null; }
+
+(function initTagSelect(){
+  $('fTag').innerHTML = TAGS.map(t => `<option value="${t.k}">${t.k}</option>`).join('');
+})();
+
+$('btnAdd').onclick = () => openModal(null);
+$('mCancel').onclick = closeModal;
+$('mask').addEventListener('click', e => { if (e.target === $('mask')) closeModal(); });
+$('mSave').onclick = () => {
+  const name = $('fName').value.trim();
+  const urlRaw = $('fUrl').value.trim();
+  if (!urlRaw){ toast('请填写网址'); $('fUrl').focus(); return; }
+  const url = normUrl(urlRaw);
+  const note = $('fNote').value.trim();
+  const tag = $('fTag').value;
+  const title = name || hostOf(url);
+  if (editingId){
+    const b = bookmarks.find(x => x.id === editingId);
+    if (b){ b.title = title; b.url = url; b.note = note; b.tag = tag; }
+  } else {
+    bookmarks.unshift({ id: 'b' + Date.now() + Math.random().toString(36).slice(2,6), title, url, note, tag, created: Date.now() });
+  }
+  saveBm(); closeModal(); renderBm();
+  toast(editingId ? '已保存' : '已添加');
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('mask').classList.contains('show')) closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && $('mask').classList.contains('show')) $('mSave').click();
+});
+$('bmSearch').addEventListener('input', e => { keyword = e.target.value; renderBm(); });
+
+/* =========================================================
+   时钟 / 启动
+   ========================================================= */
+function tickClock(){
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  $('clockT').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  $('clockD').textContent = `${d.getMonth()+1}月${d.getDate()}日 · 周${'日一二三四五六'[d.getDay()]}`;
+}
+
+loadBm();
+renderBm();
+renderCalc();
+tickClock();
+setInterval(tickClock, 1000);
+fetchRates(false);
+setInterval(() => fetchRates(false), 60000);
+</script>
+</body>
+</html>
