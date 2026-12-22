@@ -267,6 +267,7 @@
   .bk-nm{min-width:0;flex:1}
   .bk-nm h3{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
   .bk-nm .host{font-size:10.5px;color:var(--txt-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .bk-nm .src{font-style:normal;font-size:8.5px;letter-spacing:.06em;color:#9fd8ff;border:1px solid rgba(55,169,245,.32);background:rgba(55,169,245,.13);padding:0 4px;border-radius:4px;margin-left:5px}
   .bk-note{
     font-size:11.5px;color:var(--txt-2);line-height:1.55;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
@@ -572,6 +573,7 @@
 
 <div class="toast" id="toast"><i class="d"></i><span id="toastTxt"></span></div>
 
+<script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const POPULAR = ['USD','EUR','GBP','JPY','HKD','AUD','CAD','SGD','CHF','KRW','TWD','THB'];
@@ -1064,6 +1066,79 @@ function esc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
+const CLOUD = Object.assign({ url: '', key: '', table: 'bookmarks' }, window.CLOUD || {});
+const CLOUD_ON = !!(CLOUD.url && CLOUD.key);
+const OWNER_KEY = 'currency-desk.owner-token.v1';
+function ownerToken(){
+  let t = '';
+  try{ t = localStorage.getItem(OWNER_KEY) || ''; }catch(e){}
+  if (!t){
+    t = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    try{ localStorage.setItem(OWNER_KEY, t); }catch(e){}
+  }
+  return t;
+}
+function cloudBase(){ return CLOUD.url.replace(/\/+$/, '') + '/rest/v1/' + CLOUD.table; }
+function cloudHead(extra){
+  return Object.assign({ apikey: CLOUD.key, 'Content-Type': 'application/json' }, extra || {});
+}
+function cloudRow(r, i){
+  return {
+    id: 'c' + r.id, cid: String(r.id), src: 'cloud',
+    title: r.title || hostOf(r.url),
+    url: normUrl(r.url),
+    note: r.note || '',
+    tag: r.tag || '其他',
+    created: Date.parse(r.created) || (Date.now() - i * 1000)
+  };
+}
+async function cloudPull(){
+  const r = await fetch(cloudBase() + '?select=id,title,url,note,tag,created&order=created.desc&limit=500',
+    { headers: cloudHead(), cache: 'no-store' });
+  if (!r.ok) throw new Error('pull ' + r.status);
+  const rows = await r.json();
+  const cloudUrls = new Set(rows.map(x => ukey(x.url)));
+  const mine = bookmarks.filter(b => b.src !== 'cloud' && !cloudUrls.has(ukey(b.url)));
+  bookmarks = mine.concat(rows.map(cloudRow));
+  saveBm();
+  return rows.length;
+}
+async function cloudAdd(item){
+  const r = await fetch(cloudBase(), {
+    method: 'POST',
+    headers: cloudHead({ Prefer: 'return=representation' }),
+    body: JSON.stringify([{ title: item.title, url: item.url, note: item.note || '', tag: item.tag || '其他', owner_token: ownerToken() }])
+  });
+  if (!r.ok) throw new Error('add ' + r.status);
+  const rows = await r.json();
+  return cloudRow(rows[0], 0);
+}
+async function cloudEdit(b){
+  const r = await fetch(cloudBase() + '?id=eq.' + encodeURIComponent(b.cid), {
+    method: 'PATCH',
+    headers: cloudHead({ Prefer: 'return=minimal' }),
+    body: JSON.stringify({ title: b.title, url: b.url, note: b.note || '', tag: b.tag || '其他' })
+  });
+  if (r.ok) return 'patched';
+  const nb = await cloudAdd(b);
+  await cloudDelete(b);
+  b.id = nb.id; b.cid = nb.cid; b.src = 'cloud'; b.created = nb.created;
+  return 'replaced';
+}
+async function cloudDelete(b){
+  const r = await fetch(cloudBase() + '?id=eq.' + encodeURIComponent(b.cid), { method: 'DELETE', headers: cloudHead() });
+  if (!r.ok) throw new Error('del ' + r.status);
+}
+
+const FAV_KEY = 'currency-desk.favs.v1';
+let FAVS = new Set();
+function loadFavs(){
+  try{ FAVS = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); }catch(e){ FAVS = new Set(); }
+}
+function saveFavs(){
+  try{ localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(FAVS))); }catch(e){}
+}
+
 function renderTags(){
   const counts = {};
   bookmarks.forEach(b => counts[b.tag] = (counts[b.tag] || 0) + 1);
@@ -1137,7 +1212,7 @@ function renderBm(){
     const okQ = !q || (b.title + ' ' + b.url + ' ' + (b.note || '') + ' ' + b.tag).toLowerCase().includes(q);
     return okTag && okQ;
   }).sort((x, y) => {
-    const fx1 = x.fav ? 1 : 0, fy1 = y.fav ? 1 : 0;
+    const fx1 = FAVS.has(ukey(x.url)) ? 1 : 0, fy1 = FAVS.has(ukey(y.url)) ? 1 : 0;
     if (fx1 !== fy1) return fy1 - fx1;
     return (y.created || 0) - (x.created || 0);
   });
@@ -1157,19 +1232,21 @@ function renderBm(){
     const h = hueOf(b.title || host);
     const col = tagColor(b.tag);
     const initial = (b.title || host).trim().charAt(0).toUpperCase();
-    return `<article class="bk${b.fav ? ' pinned' : ''}" data-id="${b.id}">
+    const fv = FAVS.has(ukey(b.url));
+    const shared = b.src === 'cloud';
+    return `<article class="bk${fv ? ' pinned' : ''}" data-id="${b.id}">
       <div class="bk-top">
         <div class="fav" style="background:linear-gradient(145deg,hsl(${h} 85% 66%),hsl(${(h+42)%360} 82% 56%))">${esc(initial)}</div>
         <div class="bk-nm">
           <h3>${esc(b.title || host)}</h3>
-          <div class="host">${esc(host)}</div>
+          <div class="host">${esc(host)}${shared ? '<i class="src">共享</i>' : ''}</div>
         </div>
       </div>
       <div class="bk-note ${b.note ? '' : 'empty'}" data-act="edit" title="点击编辑备注">${b.note ? esc(b.note) : '添加备注…'}</div>
       <div class="bk-foot">
         <span class="pill" style="color:${col};border-color:${col}44;background:${col}14">${esc(b.tag || '其他')}</span>
-        <button class="act star${b.fav ? ' on' : ''}" data-act="fav" title="${b.fav ? '取消收藏' : '收藏并置顶'}">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="${b.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg>
+        <button class="act star${fv ? ' on' : ''}" data-act="fav" title="${fv ? '取消收藏' : '收藏并置顶'}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="${fv ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg>
         </button>
         <button class="act del" data-act="del" title="删除">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
@@ -1195,10 +1272,13 @@ $('bmGrid').addEventListener('click', e => {
   if (a === 'open') openUrl(b.url);
   if (a === 'edit') openModal(b);
   if (a === 'fav'){
-    b.fav = !b.fav;
-    saveBm();
+    const fk = ukey(b.url);
+    const on = !FAVS.has(fk);
+    if (on) FAVS.add(fk); else FAVS.delete(fk);
+    b.fav = on;
+    saveFavs(); saveBm();
     renderBm();
-    if (b.fav){
+    if (on){
       $('bmGrid').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       toast('已收藏，自动置顶');
     } else {
@@ -1207,6 +1287,14 @@ $('bmGrid').addEventListener('click', e => {
   }
   if (a === 'del'){
     if (pendingDelete === b.id){
+      pendingDelete = null;
+      if (b.src === 'cloud'){
+        cloudDelete(b).then(() => {
+          bookmarks = bookmarks.filter(x => x.id !== b.id);
+          saveBm(); renderBm(); toast('已从共享列表删除');
+        }).catch(() => { renderBm(); toast('云端删除失败，请检查网络后重试'); });
+        return;
+      }
       bookmarks = bookmarks.filter(x => x.id !== b.id);
       try{
         const arr = JSON.parse(localStorage.getItem(REMOVED_KEY) || '[]') || [];
@@ -1214,7 +1302,7 @@ $('bmGrid').addEventListener('click', e => {
         if (arr.indexOf(k) < 0) arr.push(k);
         localStorage.setItem(REMOVED_KEY, JSON.stringify(arr));
       } catch(e){}
-      saveBm(); pendingDelete = null; renderBm(); toast('已删除');
+      saveBm(); renderBm(); toast('已删除');
     } else {
       pendingDelete = b.id;
       document.querySelectorAll('.act.del.confirm').forEach(el => { el.classList.remove('confirm'); el.innerHTML = delIcon; });
@@ -1294,11 +1382,25 @@ $('mSave').onclick = () => {
   if (isEdit){
     const b = bookmarks.find(x => x.id === editingId);
     if (b){ b.title = title; b.url = url; b.note = note; b.tag = tag; }
-  } else {
-    bookmarks.unshift({ id: 'b' + Date.now() + Math.random().toString(36).slice(2,6), title, url, note, tag, fav: false, created: Date.now() });
+    saveBm(); closeModal(); renderBm();
+    if (b && b.src === 'cloud'){
+      toast('正在同步到共享…');
+      cloudEdit(b).then(() => { saveBm(); renderBm(); toast('已同步，其他人刷新就能看到'); })
+        .catch(() => toast('本机已修改，云端同步失败'));
+    } else {
+      toast('已保存');
+    }
+    return;
   }
+  const item = { id: 'b' + Date.now() + Math.random().toString(36).slice(2,6), title, url, note, tag, fav: false, created: Date.now() };
+  bookmarks.unshift(item);
   saveBm(); closeModal(); renderBm();
-  toast(isEdit ? '已保存' : '已添加到收藏');
+  if (!CLOUD_ON){ toast('已添加到收藏'); return; }
+  toast('正在发布到共享…');
+  cloudAdd(item).then(row => {
+    item.id = row.id; item.cid = row.cid; item.src = 'cloud'; item.created = row.created;
+    saveBm(); renderBm(); toast('已发布，所有人打开都能看到');
+  }).catch(() => toast('已存到本机，云端发布失败（检查网络）'));
 };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('mask').classList.contains('show')) closeModal();
@@ -1326,7 +1428,10 @@ function tickClock(){
 }
 
 loadTags();
+loadFavs();
 loadBm();
+bookmarks.forEach(b => { if (b.fav) FAVS.add(ukey(b.url)); });
+saveFavs();
 renderBm();
 renderCalc();
 tickClock();
@@ -1334,15 +1439,20 @@ setInterval(tickClock, 1000);
 fetchRates(false);
 setInterval(() => fetchRates(false), 60000);
 
-(async () => {
-  try{
-    const r = await fetch('shared.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
-    const j = await r.json();
-    const arr = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : []);
-    if (arr.length && mergeShared(arr)) renderBm();
-  } catch(e){}
-})();
+if (CLOUD_ON){
+  cloudPull().then(() => renderBm())
+    .catch(() => toast('云端连不上，先显示本机收藏'));
+} else {
+  (async () => {
+    try{
+      const r = await fetch('shared.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      const arr = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : []);
+      if (arr.length && mergeShared(arr)) renderBm();
+    } catch(e){}
+  })();
+}
 </script>
 </body>
 </html>
