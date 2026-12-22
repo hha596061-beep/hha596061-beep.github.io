@@ -4,15 +4,18 @@ window.CLOUD = {
   table: 'bookmarks'
 };
 
-/* 写入保护 + 界面增强：口令弹窗 / 口令按钮 / 收藏刷新按钮；备忘录在 memo.js，工具面板在 panel.js */
+/* 写入保护 + 界面增强：口令弹窗 / 口令按钮 / 收藏刷新按钮 / 仅本机保存开关；备忘录 memo.js，工具面板 panel.js */
 (function () {
   var PASS_KEY = 'currency-desk.pass.v1';
   var MUTE_KEY = 'currency-desk.pass.mute.v1';
+  var LOCAL_KEY = 'currency-desk.localonly.v1';
 
   function getPass(){ try { return localStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; } }
   function setPass(v){ try { localStorage.setItem(PASS_KEY, v); } catch (e) {} }
   function isMuted(){ try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } }
   function setMuted(on){ try { localStorage.setItem(MUTE_KEY, on ? '1' : '0'); } catch (e) {} }
+  function isLocalOnly(){ try { return localStorage.getItem(LOCAL_KEY) === '1'; } catch (e) { return false; } }
+  function setLocalOnly(on){ try { localStorage.setItem(LOCAL_KEY, on ? '1' : '0'); } catch (e) {} }
 
   var CSS = ''
     + '.cd-spin svg{animation:cdsp .9s linear}'
@@ -20,6 +23,7 @@ window.CLOUD = {
     + '.cd-chk{display:flex;align-items:center;gap:9px;margin-top:12px;cursor:pointer;user-select:none;font-size:11.5px;color:#9aa7bd}'
     + '.cd-chk input{width:15px;height:15px;accent-color:#3ddc97;cursor:pointer;flex:none;margin:0}'
     + '.cd-chk span{line-height:1.4}'
+    + '.cd-chk.on{color:#b8f5d8}'
     + '.field input[type=password]{letter-spacing:.18em}';
 
   var pending = null;
@@ -88,6 +92,32 @@ window.CLOUD = {
 
     passBtn.onclick = function () { open({ mode: 'set' }); };
     refBtn.onclick = function () { refreshList(refBtn); };
+
+    injectLocalSwitch();
+  }
+
+  /* 在「新增/编辑网址」弹窗里加一个「仅保存到本机」开关 */
+  function injectLocalSwitch(){
+    var modal = document.querySelector('#mask .modal');
+    if (!modal || document.getElementById('cdLocalChk')) return;
+    var foot = modal.querySelector('.modal-foot');
+    if (!foot) return;
+
+    var row = document.createElement('label');
+    row.className = 'cd-chk';
+    row.id = 'cdLocalRow';
+    row.style.margin = '12px 0 0';
+    row.innerHTML = '<input type="checkbox" id="cdLocalChk"><span>仅保存到本机（不上云）</span>';
+    modal.insertBefore(row, foot);
+
+    var chk = row.querySelector('input');
+    chk.checked = isLocalOnly();
+    row.classList.toggle('on', chk.checked);
+    chk.addEventListener('change', function () {
+      setLocalOnly(chk.checked);
+      row.classList.toggle('on', chk.checked);
+      if (typeof toast === 'function') toast(chk.checked ? '已切换：只存本机' : '已切换：保存到云端');
+    });
   }
 
   function open(opt){
@@ -148,6 +178,19 @@ window.CLOUD = {
     setTimeout(function () { toast(msg); }, 2300);
   }
 
+  function localBox(){
+    var c = document.getElementById('cdLocalChk');
+    return !!(c && c.checked);
+  }
+
+  function fakeLocalResponse(){
+    try {
+      return new Response('{"message":"local-only"}', { status: 403, headers: { 'Content-Type': 'application/json' } });
+    } catch (e) {
+      return Promise.reject(new Error('local-only'));
+    }
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
 
@@ -175,7 +218,14 @@ window.CLOUD = {
       if (url.indexOf(base) !== 0) return rawFetch(input, init);
 
       var m = ((init && init.method) || 'GET').toUpperCase();
-      var writable = (m === 'POST' || m === 'PATCH' || m === 'DELETE');
+      var saving = (m === 'POST' || m === 'PATCH');
+      var writable = (saving || m === 'DELETE');
+
+      /* 勾了「仅保存到本机」：根本不发云端请求 */
+      if (saving && localBox()) {
+        softToast('未保存云端 · 仅存在这台设备');
+        return fakeLocalResponse();
+      }
 
       var r = await rawFetch(input, withToken(init));
       if (!writable || (r.status !== 401 && r.status !== 403)) return r;
