@@ -30,7 +30,7 @@ window.CLOUD = {
       return rawFetch(input, withToken(init)).then(function (r) {
         if ((r.status !== 401 && r.status !== 403) || (m !== 'POST' && m !== 'PATCH' && m !== 'DELETE')) return r;
         var v = null;
-        try { v = prompt('改共享收藏需要管理口令（只有你自己知道）。粘贴一次，这台设备以后就记住了：', getPass()); } catch (e) { return r; }
+        try { v = prompt('请输入口令', ''); } catch (e) { return r; }
         if (v == null || !v.trim()) return r;
         setPass(v.trim());
         return rawFetch(input, withToken(init));
