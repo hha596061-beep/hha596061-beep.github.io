@@ -4,7 +4,7 @@ window.CLOUD = {
   table: 'bookmarks'
 };
 
-/* 写入保护 + 界面增强：口令弹窗 / 口令按钮 / 收藏刷新按钮；备忘录在 memo.js */
+/* 写入保护 + 界面增强：口令弹窗 / 口令按钮 / 收藏刷新按钮；备忘录在 memo.js，工具面板在 panel.js */
 (function () {
   var PASS_KEY = 'currency-desk.pass.v1';
   var MUTE_KEY = 'currency-desk.pass.mute.v1';
@@ -151,10 +151,12 @@ window.CLOUD = {
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
 
-    var s = document.createElement('script');
-    s.src = 'memo.js';
-    s.async = false;
-    document.head.appendChild(s);
+    ['memo.js', 'panel.js'].forEach(function (f) {
+      var s = document.createElement('script');
+      s.src = f;
+      s.async = false;
+      document.head.appendChild(s);
+    });
 
     var base = (window.CLOUD.url || '').replace(/\/+$/, '') + '/rest/v1/';
     var rawFetch = window.fetch.bind(window);
