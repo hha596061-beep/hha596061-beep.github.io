@@ -189,6 +189,9 @@
     border-color:transparent;box-shadow:0 8px 20px -10px rgba(61,220,151,.9);
   }
   .key.eq:hover{filter:brightness(1.08)}
+  .key.warn{color:#ffc4ca}
+  .key.warn:hover{background:rgba(255,107,122,.16);border-color:rgba(255,107,122,.3)}
+  .key sup{font-size:.72em}
 
   .bm{flex:1;display:flex;flex-direction:column;padding:18px 18px 14px;min-width:0;min-height:0}
   .bm-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -227,6 +230,23 @@
   .tag:hover{color:#fff;border-color:var(--stroke-strong)}
   .tag.on{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.42);color:#b8f5d8}
   .tag i{font-style:normal;font-size:10px;opacity:.6;font-variant-numeric:tabular-nums}
+  .tag-add{border-style:dashed;color:var(--txt-3)}
+  .tag-add:hover{color:#b8f5d8;border-color:rgba(61,220,151,.45)}
+
+  .tag-manage{display:flex;flex-wrap:wrap;gap:7px;min-height:36px;align-content:flex-start}
+  .tm{
+    display:flex;align-items:center;gap:7px;height:28px;padding:0 6px 0 11px;border-radius:99px;
+    border:1px solid var(--stroke);background:rgba(255,255,255,.04);font-size:11.5px;color:var(--txt);
+  }
+  .tm .sw{width:7px;height:7px;border-radius:50%;flex:none}
+  .tm .x{
+    width:17px;height:17px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--txt-2);
+    display:grid;place-items:center;cursor:pointer;font-size:11px;line-height:1;font-family:var(--font);
+  }
+  .tm .x:hover{background:rgba(255,107,122,.35);color:#fff}
+  .tm-hint{font-size:11px;color:var(--txt-3);padding:6px 2px}
+  .tag-add-row{display:flex;gap:8px;align-items:center}
+  .tag-add-row .btn{width:auto;flex:none;padding:0 18px}
 
   .grid{
     flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
@@ -267,6 +287,12 @@
   .act.open:hover{background:rgba(61,220,151,.24)}
   .act.del:hover{background:rgba(255,107,122,.18);color:#ffc4ca}
   .act.del.confirm{background:rgba(255,107,122,.22);color:#ffc4ca;font-size:9.5px;width:auto;padding:0 7px;font-family:var(--font)}
+  .act.star{color:var(--txt-3)}
+  .act.star:hover{background:rgba(255,207,92,.16);color:#ffcf5c}
+  .act.star.on{color:#ffcf5c;background:rgba(255,207,92,.16);border-color:rgba(255,207,92,.32)}
+  .bk.pinned{border-color:rgba(255,207,92,.26);background:linear-gradient(180deg,rgba(255,207,92,.07),rgba(255,255,255,.018))}
+  .bk.pinned:hover{border-color:rgba(255,207,92,.45);background:linear-gradient(180deg,rgba(255,207,92,.1),rgba(255,255,255,.025))}
+  .bk.pinned .bk-foot .pill{box-shadow:0 0 0 1px rgba(255,207,92,.14)}
   .empty-state{
     grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:10px;padding:56px 20px;color:var(--txt-3);text-align:center;
@@ -521,6 +547,24 @@
   </div>
 </div>
 
+<div class="mask" id="tagMask">
+  <div class="modal">
+    <h3>标签管理</h3>
+    <div class="sub">新增或删除分类标签；删除后，该标签下的网址会自动归入「其他」</div>
+    <div class="tag-manage" id="tagManageList"></div>
+    <div class="field" style="margin-top:14px">
+      <label>新增标签</label>
+      <div class="tag-add-row">
+        <input id="newTagName" type="text" placeholder="例如：客户 / 项目 / 素材" maxlength="8">
+        <button class="btn primary" id="btnAddTag">添加</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="tagDone">完成</button>
+    </div>
+  </div>
+</div>
+
 <div class="dd" id="dd">
   <div class="dd-search"><input id="ddSearch" type="text" placeholder="搜索币种 / 代码" spellcheck="false"></div>
   <div class="dd-list" id="ddList"></div>
@@ -547,6 +591,7 @@ function fmt(n, maxDec){
   const a = Math.abs(n);
   let dec;
   if (maxDec !== undefined) dec = maxDec;
+  else if (a >= 10000) dec = 2;
   else if (a >= 100) dec = 2;
   else if (a >= 1) dec = 4;
   else if (a >= 0.01) dec = 4;
@@ -883,7 +928,8 @@ function calcInput(k){
   }
   const seg = calc.expr.split(/[+\-*/%()]/).pop();
   if (seg === '0' && k !== '0') calc.expr = calc.expr.slice(0, -1) + k;
-  else if (seg.replace('-','').length < 14) calc.expr += k;
+  else if (seg.replace('-','').length >= 14) { }
+  else calc.expr += k;
   renderCalc();
 }
 $('keys').addEventListener('click', e => {
@@ -907,7 +953,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'Escape') { calcInput('clear'); e.preventDefault(); }
 });
 
-const TAGS = [
+const BASE_TAGS = [
   { k: '工作', c: '#37a9f5' },
   { k: '金融', c: '#3ddc97' },
   { k: '学习', c: '#b07bff' },
@@ -915,7 +961,30 @@ const TAGS = [
   { k: '资讯', c: '#ff7a9c' },
   { k: '其他', c: '#8fa2bf' }
 ];
-const tagColor = k => (TAGS.find(t => t.k === k) || TAGS[5]).c;
+let TAGS = [];
+const TAGS_KEY = 'currency-desk.tags.v1';
+function loadTags(){
+  try{
+    const raw = localStorage.getItem(TAGS_KEY);
+    if (raw){
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length){ TAGS = arr; return; }
+    }
+  } catch(e){}
+  TAGS = BASE_TAGS.map(t => ({ k: t.k, c: t.c }));
+}
+function saveTags(){
+  try{ localStorage.setItem(TAGS_KEY, JSON.stringify(TAGS)); }catch(e){}
+}
+function newTagColor(){
+  let h = 0;
+  TAGS.forEach(t => { for (let i = 0; i < t.k.length; i++) h = (h * 31 + t.k.charCodeAt(i)) % 360; });
+  return `hsl(${(h + 47) % 360} 68% 62%)`;
+}
+const tagColor = k => {
+  const t = TAGS.find(x => x.k === k);
+  return t ? t.c : '#8fa2bf';
+};
 const KEY = 'currency-desk.bookmarks.v2';
 
 const SHARED = [
@@ -936,11 +1005,6 @@ let keyword = '';
 let editingId = null;
 let pendingDelete = null;
 
-function hashCode(s){
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
-  return h;
-}
 function mergeShared(items){
   let removed = [];
   try{ removed = JSON.parse(localStorage.getItem(REMOVED_KEY) || '[]') || []; }catch(e){ removed = []; }
@@ -957,12 +1021,19 @@ function mergeShared(items){
       url: normUrl(it.url),
       note: it.note || '',
       tag: it.tag || '其他',
+      fav: false,
       created: Date.now()
     });
   });
   if (add.length){ bookmarks = add.concat(bookmarks); saveBm(); }
   return add.length;
 }
+function hashCode(s){
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return h;
+}
+
 function loadBm(){
   try{
     const raw = localStorage.getItem(KEY);
@@ -979,7 +1050,7 @@ function hostOf(u){
   catch(e){ return u.replace(/^https?:\/\//i, '').split('/')[0]; }
 }
 function normUrl(u){
-  u = String(u || '').trim();
+  u = u.trim();
   if (!u) return '';
   if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
   return u;
@@ -1001,10 +1072,61 @@ function renderTags(){
     const n = k === '全部' ? bookmarks.length : (counts[k] || 0);
     const on = activeTag === k ? ' on' : '';
     return `<button class="tag${on}" data-t="${k}">${k}<i>${n}</i></button>`;
-  }).join('');
+  }).join('') + `<button class="tag tag-add" title="新增或删除标签">＋ 标签</button>`;
   $('tagBar').querySelectorAll('.tag').forEach(el => {
+    if (!el.dataset.t){ el.onclick = openTagModal; return; }
     el.onclick = () => { activeTag = el.dataset.t; renderBm(); };
   });
+}
+
+function openTagModal(){
+  renderTagManage();
+  $('newTagName').value = '';
+  $('tagMask').classList.add('show');
+  setTimeout(() => $('newTagName').focus(), 60);
+}
+function closeTagModal(){ $('tagMask').classList.remove('show'); }
+
+function renderTagManage(){
+  const box = $('tagManageList');
+  if (!TAGS.length){
+    box.innerHTML = '<div class="tm-hint">还没有标签</div>';
+    return;
+  }
+  box.innerHTML = TAGS.map(t => `<span class="tm">
+      <i class="sw" style="background:${t.c}"></i>${esc(t.k)}
+      <button class="x" data-k="${esc(t.k)}" title="删除标签">×</button>
+    </span>`).join('');
+  box.querySelectorAll('.x').forEach(btn => {
+    btn.onclick = () => removeTag(btn.dataset.k);
+  });
+}
+
+function addTag(){
+  const raw = $('newTagName').value.trim();
+  if (!raw){ toast('请输入标签名'); return; }
+  if (raw.length > 8){ toast('标签太多字了，8 个字以内'); return; }
+  if (raw === '全部'){ toast('「全部」是保留名称'); return; }
+  if (TAGS.some(t => t.k === raw)){ toast('这个标签已经存在'); return; }
+  TAGS.push({ k: raw, c: newTagColor() });
+  saveTags();
+  $('newTagName').value = '';
+  renderTagManage();
+  renderBm();
+  toast('已添加标签「' + raw + '」');
+}
+
+function removeTag(k){
+  if (k === '其他'){ toast('「其他」是默认标签，不能删除'); return; }
+  TAGS = TAGS.filter(t => t.k !== k);
+  saveTags();
+  let moved = 0;
+  bookmarks.forEach(b => { if (b.tag === k){ b.tag = '其他'; moved++; } });
+  if (moved) saveBm();
+  if (activeTag === k) activeTag = '全部';
+  renderTagManage();
+  renderBm();
+  toast(moved ? `已删除「${k}」，${moved} 条收藏已归入「其他」` : `已删除标签「${k}」`);
 }
 
 function renderBm(){
@@ -1014,6 +1136,10 @@ function renderBm(){
     const q = keyword.trim().toLowerCase();
     const okQ = !q || (b.title + ' ' + b.url + ' ' + (b.note || '') + ' ' + b.tag).toLowerCase().includes(q);
     return okTag && okQ;
+  }).sort((x, y) => {
+    const fx1 = x.fav ? 1 : 0, fy1 = y.fav ? 1 : 0;
+    if (fx1 !== fy1) return fy1 - fx1;
+    return (y.created || 0) - (x.created || 0);
   });
   $('bmCount').textContent = bookmarks.length + ' 条';
   renderTags();
@@ -1031,7 +1157,7 @@ function renderBm(){
     const h = hueOf(b.title || host);
     const col = tagColor(b.tag);
     const initial = (b.title || host).trim().charAt(0).toUpperCase();
-    return `<article class="bk" data-id="${b.id}">
+    return `<article class="bk${b.fav ? ' pinned' : ''}" data-id="${b.id}">
       <div class="bk-top">
         <div class="fav" style="background:linear-gradient(145deg,hsl(${h} 85% 66%),hsl(${(h+42)%360} 82% 56%))">${esc(initial)}</div>
         <div class="bk-nm">
@@ -1042,8 +1168,8 @@ function renderBm(){
       <div class="bk-note ${b.note ? '' : 'empty'}" data-act="edit" title="点击编辑备注">${b.note ? esc(b.note) : '添加备注…'}</div>
       <div class="bk-foot">
         <span class="pill" style="color:${col};border-color:${col}44;background:${col}14">${esc(b.tag || '其他')}</span>
-        <button class="act" data-act="edit" title="编辑">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <button class="act star${b.fav ? ' on' : ''}" data-act="fav" title="${b.fav ? '取消收藏' : '收藏并置顶'}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="${b.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg>
         </button>
         <button class="act del" data-act="del" title="删除">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
@@ -1068,6 +1194,17 @@ $('bmGrid').addEventListener('click', e => {
 
   if (a === 'open') openUrl(b.url);
   if (a === 'edit') openModal(b);
+  if (a === 'fav'){
+    b.fav = !b.fav;
+    saveBm();
+    renderBm();
+    if (b.fav){
+      $('bmGrid').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      toast('已收藏，自动置顶');
+    } else {
+      toast('已取消收藏');
+    }
+  }
   if (a === 'del'){
     if (pendingDelete === b.id){
       bookmarks = bookmarks.filter(x => x.id !== b.id);
@@ -1127,15 +1264,20 @@ function openModal(bm){
   $('fName').value = bm ? bm.title : '';
   $('fUrl').value = bm ? bm.url : '';
   $('fNote').value = bm ? (bm.note || '') : '';
-  $('fTag').value = bm ? (bm.tag || '其他') : '工作';
+  fillTagSelect(bm ? (bm.tag || '其他') : (TAGS[0] ? TAGS[0].k : '其他'));
   $('mask').classList.add('show');
   setTimeout(() => (bm ? $('fName') : $('fUrl')).focus(), 60);
 }
 function closeModal(){ $('mask').classList.remove('show'); editingId = null; }
 
-(function initTagSelect(){
-  $('fTag').innerHTML = TAGS.map(t => `<option value="${t.k}">${t.k}</option>`).join('');
-})();
+function fillTagSelect(cur){
+  const sel = $('fTag');
+  sel.innerHTML = TAGS.map(t => `<option value="${esc(t.k)}">${esc(t.k)}</option>`).join('');
+  if (cur && !TAGS.some(t => t.k === cur)){
+    sel.insertAdjacentHTML('beforeend', `<option value="${esc(cur)}">${esc(cur)}</option>`);
+  }
+  sel.value = cur || (TAGS[0] ? TAGS[0].k : '其他');
+}
 
 $('btnAdd').onclick = () => openModal(null);
 $('mCancel').onclick = closeModal;
@@ -1148,20 +1290,27 @@ $('mSave').onclick = () => {
   const note = $('fNote').value.trim();
   const tag = $('fTag').value;
   const title = name || hostOf(url);
-  if (editingId){
+  const isEdit = !!editingId;
+  if (isEdit){
     const b = bookmarks.find(x => x.id === editingId);
     if (b){ b.title = title; b.url = url; b.note = note; b.tag = tag; }
   } else {
-    bookmarks.unshift({ id: 'b' + Date.now() + Math.random().toString(36).slice(2,6), title, url, note, tag, created: Date.now() });
+    bookmarks.unshift({ id: 'b' + Date.now() + Math.random().toString(36).slice(2,6), title, url, note, tag, fav: false, created: Date.now() });
   }
   saveBm(); closeModal(); renderBm();
-  toast(editingId ? '已保存' : '已添加');
+  toast(isEdit ? '已保存' : '已添加到收藏');
 };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('mask').classList.contains('show')) closeModal();
+  if (e.key === 'Escape' && $('tagMask').classList.contains('show')){ closeTagModal(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && $('mask').classList.contains('show')) $('mSave').click();
 });
 $('bmSearch').addEventListener('input', e => { keyword = e.target.value; renderBm(); });
+
+$('btnAddTag').onclick = addTag;
+$('newTagName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addTag(); } });
+$('tagDone').onclick = () => { closeTagModal(); renderBm(); };
+$('tagMask').addEventListener('click', e => { if (e.target === $('tagMask')){ closeTagModal(); renderBm(); } });
 
 $('btnExport').onclick = () => {
   const data = bookmarks.map(b => ({ title: b.title, url: b.url, note: b.note || '', tag: b.tag || '其他' }));
@@ -1176,6 +1325,7 @@ function tickClock(){
   $('clockD').textContent = `${d.getMonth()+1}月${d.getDate()}日 · 周${'日一二三四五六'[d.getDay()]}`;
 }
 
+loadTags();
 loadBm();
 renderBm();
 renderCalc();
