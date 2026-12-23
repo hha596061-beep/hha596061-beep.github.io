@@ -260,4 +260,14 @@
   } else {
     build();
   }
+
+  /* 载入增强包：PWA / 快照 / 批量 / 自检 / 主题 / 汇率工具（plus.js） */
+  (function () {
+    if (document.getElementById('cdpPlusScript')) return;
+    var s = document.createElement('script');
+    s.id = 'cdpPlusScript';
+    s.src = 'plus.js?v=1';
+    s.async = false;
+    document.head.appendChild(s);
+  })();
 })();
