@@ -120,7 +120,8 @@ for (const k of Object.keys(map)) {
 const keys = Object.keys(map);
 if (keys.length < 5) throw new Error('too few icons: ' + keys.length);
 const body = keys.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',' + NL);
-const FIX = '(function(){try{if(document.getElementById(' + Q + 'cdpDeadFix' + Q + '))return;var s=document.createElement(' + Q + 'style' + Q + ');s.id=' + Q + 'cdpDeadFix' + Q + ';s.textContent=' + Q + '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}' + Q + ';document.head.appendChild(s);}catch(e){}})();' + NL;
+const FIXCSS = '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}';
+const FIX = '(function(){try{if(document.getElementById(' + Q + 'cdpDeadFix' + Q + '))return;var s=document.createElement(' + Q + 'style' + Q + ');s.id=' + Q + 'cdpDeadFix' + Q + ';s.textContent=' + Q + FIXCSS + Q + ';document.head.appendChild(s);}catch(e){}})();' + NL;
 const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */' + NL + FIX + 'window.CDP_ICONS = {' + NL + body + NL + '};' + NL;
 fs.writeFileSync('icons-data.js', dataJs, 'utf8');
 console.log('icons-data.js bytes', Buffer.byteLength(dataJs), 'hosts', keys.length);
