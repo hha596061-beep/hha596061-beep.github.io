@@ -113,6 +113,10 @@ for (const host of list) {
   }
   if (!hit) console.log('MISS', host);
 }
+/* 去重：同时存在 host 与 www.host 时只保留不带 www 的一份 */
+for (const k of Object.keys(map)) {
+  if (k.indexOf('www.') === 0 && map[k.slice(4)]) delete map[k];
+}
 const keys = Object.keys(map);
 if (keys.length < 5) throw new Error('too few icons: ' + keys.length);
 const body = keys.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',' + NL);
