@@ -1,9 +1,9 @@
 /* sw.js — 个人工作站的离线缓存
    在线：网络优先（2.5~3 秒超时回缓存），所以每次打开都是最新版；
    离线：回缓存，页面照常能开。
-   只接管同源 GET，Supabase 等跨域请求一律放行。 */
-const V = 'desk-v1';
-const SHELL = ['./', './index.html', './config.js', './panel.js', './plus.js', './memo.js', './time.js', './manifest.json', './icon.svg'];
+   只接管同源 GET，Supabase 等跳域请求一律放行。 */
+const V = 'desk-v2';
+const SHELL = ['./', './index.html', './config.js', './panel.js', './plus.js', './plus2.js', './memo.js', './time.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
