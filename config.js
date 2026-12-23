@@ -217,6 +217,10 @@ window.CLOUD = {
     var idx = {};
     loadOrder().forEach(function (k, i) { idx[k] = i; });
     var sorted = cards.slice().sort(function (a, b) {
+      /* 星标（pinned）永远排前面，这一步不依赖任何异步读取，手机上最稳 */
+      var pa = a.classList.contains('pinned') ? 0 : 1;
+      var pb = b.classList.contains('pinned') ? 0 : 1;
+      if (pa !== pb) return pa - pb;
       var ka = keyOfEl(a), kb = keyOfEl(b);
       var ua = idx[ka] === undefined, ub = idx[kb] === undefined;
       if (ua && ub) return cards.indexOf(a) - cards.indexOf(b);
@@ -374,14 +378,21 @@ window.CLOUD = {
       var card = act.closest('.bk');
       if (!card) return;
       var k = keyOfEl(card);
-      setTimeout(function () {
-        var fav = false;
-        try { fav = (typeof FAVS !== 'undefined' && FAVS && FAVS.has) ? FAVS.has(k) : false; } catch (err) {}
+      /* 点完星标后按「卡片现在是否置顶」重排，比读 FAVS 更可靠；
+         手机 WebView 的 click 可能比桌面晚，补一次延迟复查 */
+      function apply(){
+        var cs = Array.prototype.slice.call(grid.querySelectorAll('.bk'));
+        var t = null;
+        for (var i = 0; i < cs.length; i++) if (keyOfEl(cs[i]) === k) t = cs[i];
+        if (!t) return;
+        var pinned = t.classList.contains('pinned');
         var o = loadOrder().filter(function (x) { return x !== k; });
-        if (fav) o.unshift(k); else o.push(k);
+        if (pinned) o.unshift(k); else o.push(k);
         saveOrder(o);
         decorate();
-      }, 30);
+      }
+      setTimeout(apply, 40);
+      setTimeout(apply, 380);
     });
   }
 
@@ -746,7 +757,7 @@ window.CLOUD = {
 
     try {
       if (COARSE && !sessionStorage.getItem('currency-desk.tapv')) {
-        sessionStorage.setItem('currency-desk.tapv', '4');
+        sessionStorage.setItem('currency-desk.tapv', '5');
         setTimeout(function () { say('手机端点按与长按排序已就绪'); }, 1200);
       }
     } catch (e) {}
