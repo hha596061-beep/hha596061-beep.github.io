@@ -190,7 +190,7 @@
     } catch (e) { tip('安装没成功，请用浏览器菜单添加'); }
   }
 
-  /* ---------- 真图标：内置官方图标 → 站点自身 favicon → 首字母兜底 ---------- */
+  /* ---------- 真图标：彩色官方图标 → 站点自身 favicon → 彩色首字块 ---------- */
   var ICO = null;
   function iconOn() { return lsg(K.icon, '1') === '1'; }
   function hostFix(h) {
@@ -224,6 +224,26 @@
     document.head.appendChild(s);
     setTimeout(fin, 2000);
   }
+  function hasColor(im) {
+    try {
+      var w = 24, h = 24, cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d');
+      cx.clearRect(0, 0, w, h);
+      cx.drawImage(im, 0, 0, w, h);
+      var d = cx.getImageData(0, 0, w, h).data;
+      var col = 0, tot = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 40) continue;
+        tot++;
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (mx > 10 && (mx - mn) / mx > 0.22) col++;
+      }
+      if (!tot) return false;
+      return (col / tot) >= 0.08;
+    } catch (e) { return true; }
+  }
   function decorateIcons() {
     if (!iconOn()) return;
     if (!ICO && window.CDP_ICONS) ICO = window.CDP_ICONS;
@@ -244,7 +264,12 @@
       img.setAttribute('data-i', '0');
       (function (im, ch) {
         var guard = setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); if (fav) fav.classList.remove('has-ico'); }, 4500);
-        im.addEventListener('load', function () { clearTimeout(guard); im.classList.add('ok'); if (fav) fav.classList.add('has-ico'); });
+        im.addEventListener('load', function () {
+          clearTimeout(guard);
+          if (!hasColor(im)) { if (im.parentNode) im.parentNode.removeChild(im); if (fav) fav.classList.remove('has-ico'); return; }
+          im.classList.add('ok');
+          if (fav) fav.classList.add('has-ico');
+        });
         im.addEventListener('error', function () {
           var n = Number(im.getAttribute('data-i')) + 1;
           if (n < ch.length) { im.setAttribute('data-i', String(n)); im.src = ch[n]; }
@@ -424,7 +449,7 @@
     loadB();
     window.cdp = {
       theme: applyTheme, snap: takeSnap, snapshots: function () { return lsj(K.snaps, []); },
-      icons: toggleIcons, install: doInstall, version: 'plus-1c'
+      icons: toggleIcons, install: doInstall, version: 'plus-1d'
     };
   }
 
