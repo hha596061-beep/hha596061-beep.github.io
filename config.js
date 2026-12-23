@@ -5,7 +5,7 @@ window.CLOUD = {
 };
 
 /* 界面增强：口令弹窗 / 口令按钮 / 刷新 / 本机保存 / 同步状态 / 本机·云端角标 / 拖拽排序 / Ctrl+K
-   备忘录在 memo.js，右下角工具面板在 panel.js */
+   备忘录在 memo.js，右下角工具面板在 panel.js，对方当地时间的在 time.js */
 (function () {
   var PASS_KEY = 'currency-desk.pass.v1';
   var MUTE_KEY = 'currency-desk.pass.mute.v1';
@@ -520,7 +520,7 @@ window.CLOUD = {
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
 
-    ['memo.js', 'panel.js'].forEach(function (f) {
+    ['memo.js', 'panel.js', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;
