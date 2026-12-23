@@ -1,7 +1,7 @@
 /* 生成 icons-data.js（站点官方图标，data URI 内联，离线可用）
    并把 plus.js 的真图标逻辑换成「彩色官方图标 → 站点自身 favicon → 彩色首字块」。
+   另附带：失效自检的混合内容纠偏（https 页面无法探测 http 站点，不得误标打不开）。
    由 GitHub Actions 运行：.github/workflows/icons-data.yml（每天自动跑一次）
-   站点清单自动来自 Supabase bookmarks 表，因此以后新增网址无需手工维护。
    说明：本文件不含正则与反斜杠转义，字符串操作一律用 indexOf / split / slice。 */
 import fs from 'fs';
 
@@ -122,7 +122,55 @@ if (keys.length < 5) throw new Error('too few icons: ' + keys.length);
 const body = keys.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',' + NL);
 const FIXCSS = '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}';
 const FIX = '(function(){try{if(document.getElementById(' + Q + 'cdpDeadFix' + Q + '))return;var s=document.createElement(' + Q + 'style' + Q + ');s.id=' + Q + 'cdpDeadFix' + Q + ';s.textContent=' + Q + FIXCSS + Q + ';document.head.appendChild(s);}catch(e){}})();' + NL;
-const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */' + NL + FIX + 'window.CDP_ICONS = {' + NL + body + NL + '};' + NL;
+const DEADFIX = `/* 失效自检纠偏：https 页面无法探测 http 站点（混合内容拦截），这类误报一律不标记 */
+(function () {
+  var KD = 'currency-desk.dead.v1';
+  function arr() { try { return JSON.parse(localStorage.getItem(KD) || '[]') || []; } catch (e) { return []; } }
+  function bms() { try { return (typeof bookmarks !== 'undefined' && bookmarks) ? bookmarks : []; } catch (e) { return []; } }
+  function ukey2(u) { try { return (typeof ukey === 'function') ? String(ukey(u)) : String(u); } catch (e) { return String(u); } }
+  var busy = false;
+  function paint(keep) {
+    var m = {};
+    for (var q = 0; q < keep.length; q++) m[keep[q]] = 1;
+    var list = bms(), cards = document.querySelectorAll('#bmGrid .bk');
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i], id = c.getAttribute('data-id'), b = null;
+      for (var j = 0; j < list.length; j++) if (String(list[j].id) === String(id)) { b = list[j]; break; }
+      var bad = b ? !!m[ukey2(b.url)] : false;
+      c.classList.toggle('cdp-dead', bad);
+      var tg = c.querySelector('.cdp-dead-tag');
+      if (bad && !tg) {
+        var s = document.createElement('span');
+        s.className = 'cdp-dead-tag';
+        s.textContent = '打不开';
+        c.appendChild(s);
+      } else if (!bad && tg && tg.parentNode) tg.parentNode.removeChild(tg);
+    }
+  }
+  function sanitize() {
+    if (busy) return;
+    var a = arr();
+    if (!a.length) return;
+    var list = bms(), keep = [], drop = [];
+    for (var i = 0; i < a.length; i++) {
+      var k = String(a[i]), hit = null;
+      for (var j = 0; j < list.length; j++) if (ukey2(list[j].url) === k) { hit = list[j]; break; }
+      if (hit && String(hit.url).toLowerCase().indexOf('http://') === 0) drop.push(k);
+      else keep.push(k);
+    }
+    if (!drop.length) return;
+    busy = true;
+    try { localStorage.setItem(KD, JSON.stringify(keep)); } catch (e) {}
+    paint(keep);
+    setTimeout(function () { busy = false; }, 80);
+  }
+  var ds = [0, 700, 1600, 3200, 5200, 8000];
+  for (var t = 0; t < ds.length; t++) setTimeout(sanitize, ds[t]);
+  var g = document.getElementById('bmGrid');
+  if (g) { try { new MutationObserver(function () { sanitize(); }).observe(g, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {} }
+})();
+`;
+const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */' + NL + FIX + DEADFIX + 'window.CDP_ICONS = {' + NL + body + NL + '};' + NL;
 fs.writeFileSync('icons-data.js', dataJs, 'utf8');
 console.log('icons-data.js bytes', Buffer.byteLength(dataJs), 'hosts', keys.length);
 
