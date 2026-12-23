@@ -1,8 +1,7 @@
 /* 生成 icons-data.js（站点官方图标，data URI 内联，离线可用）
-   并把 plus.js 的真图标逻辑换成「彩色官方图标 → 站点自身 favicon → 彩色首字块」。
-   另附带：失效自检的混合内容纠偏（https 页面无法探测 http 站点，不得误标打不开）；
-   以及桌面端左栅内容过长时可滚动（汇率工具展开后计算器仍可用）。
+   并把 plus.js 的真图标逻辑换成「内置官方图标 → 站点自身 favicon → 首字母兜底」。
    由 GitHub Actions 运行：.github/workflows/icons-data.yml（每天自动跑一次）
+   站点清单自动来自 Supabase bookmarks 表，因此以后新增网址无需手工维护。
    说明：本文件不含正则与反斜杠转义，字符串操作一律用 indexOf / split / slice。 */
 import fs from 'fs';
 
@@ -121,8 +120,29 @@ for (const k of Object.keys(map)) {
 const keys = Object.keys(map);
 if (keys.length < 5) throw new Error('too few icons: ' + keys.length);
 const body = keys.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',' + NL);
-const FIXCSS = '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}@media (min-width:1081px){.col-left{overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px}.col-left>.brand,.col-left>.fx{flex:none!important}.col-left>.calc{flex:1 1 auto!important;min-height:400px!important}}';
-const FIX = '(function(){try{if(document.getElementById(' + Q + 'cdpDeadFix' + Q + '))return;var s=document.createElement(' + Q + 'style' + Q + ');s.id=' + Q + 'cdpDeadFix' + Q + ';s.textContent=' + Q + FIXCSS + Q + ';document.head.appendChild(s);}catch(e){}})();' + NL;
+const FXJS = `(function(){try{
+  function el(i){ return document.getElementById(i); }
+  function sync(){
+    var L = document.querySelector('.col-left'), X = el('cdpFxx');
+    if (!L || !X) return false;
+    var on = X.classList.contains('open');
+    if (on !== L.classList.contains('fx-open')) L.classList.toggle('fx-open', on);
+    return true;
+  }
+  var ob = null;
+  function hook(){
+    var X = el('cdpFxx');
+    if (!X) return false;
+    if (ob) return true;
+    try { ob = new MutationObserver(function(){ sync(); }); ob.observe(X, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    sync();
+    return true;
+  }
+  var waits = [0, 250, 600, 1200, 2400, 4000];
+  for (var i = 0; i < waits.length; i++) setTimeout(function(){ if (!hook()) sync(); }, waits[i]);
+  document.addEventListener('click', function(){ setTimeout(sync, 40); setTimeout(sync, 240); setTimeout(sync, 600); }, true);
+}catch(e){}})();`;
+const FIX = '(function(){try{if(document.getElementById(' + Q + 'cdpDeadFix' + Q + '))return;var s=document.createElement(' + Q + 'style' + Q + ');s.id=' + Q + 'cdpDeadFix' + Q + ';s.textContent=' + Q + '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}@media (min-width:1081px){.col-left{overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px}.col-left>.brand,.col-left>.fx{flex:none!important}.col-left>.calc{flex:1 1 auto!important;min-height:0!important}.col-left.fx-open>.calc{min-height:400px!important}}@media (min-width:1081px) and (max-height:980px){.col-left .card.fx .watch-grid{grid-auto-rows:32px!important}.col-left .card.fx .watch-grid .chip{padding-top:2px!important;padding-bottom:2px!important}.col-left .card.fx .rows{gap:6px!important}.col-left .card.fx .rows .row{padding-top:5px!important;padding-bottom:5px!important}.col-left .card.fx .headline{padding-top:2px!important;padding-bottom:2px!important}}' + Q + ';document.head.appendChild(s);}catch(e){}})();' + NL + FXJS + NL;
 const DEADFIX = `/* 失效自检纠偏：https 页面无法探测 http 站点（混合内容拦截），这类误报一律不标记 */
 (function () {
   var KD = 'currency-desk.dead.v1';
