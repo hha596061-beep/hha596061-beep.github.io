@@ -59,6 +59,49 @@
     + 'html[data-cdtheme=light] .cdp-snap{background:rgba(15,23,42,.03)!important;border-color:rgba(15,23,42,.09)!important}'
     + 'html[data-cdtheme=light] .cdp-snap button{color:#8a6100!important;border-color:rgba(184,134,11,.4)!important;'
     + 'background:rgba(255,207,92,.24)!important}'
+    + '@media (min-width:1081px){.col-left{overflow-y:auto!important;overflow-x:hidden;'
+    + 'scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}'
+    + '.col-left::-webkit-scrollbar{width:7px}'
+    + '.col-left::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:4px}'
+    + '.col-left::-webkit-scrollbar-track{background:transparent}'
+    + '.col-left>.card.fx{flex:0 0 auto!important;overflow:visible!important;min-height:0}'
+    + '.col-left>.card.calc{flex:1 1 auto!important;min-height:0}}'
+    + 'html[data-cdtheme=light] .col-left::-webkit-scrollbar-thumb{background:rgba(15,23,42,.18)}'
+    + 'html[data-cdtheme=light] .hl-num{background:none!important;-webkit-text-fill-color:#0f1a2b!important;color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .hl-unit{color:#33415a!important}'
+    + 'html[data-cdtheme=light] .clock .t{color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .meta b{color:#43526b!important}'
+    + 'html[data-cdtheme=light] .row{background:#f7f9fc!important;border-color:rgba(15,23,42,.1)!important}'
+    + 'html[data-cdtheme=light] .swap{background:rgba(15,23,42,.05)!important;color:#1a7fd4!important}'
+    + 'html[data-cdtheme=light] .chip{background:rgba(15,23,42,.04)!important;border-color:rgba(15,23,42,.09)!important}'
+    + 'html[data-cdtheme=light] .chip span{color:#16203a!important}'
+    + 'html[data-cdtheme=light] .chip b{color:#5d6a80!important}'
+    + 'html[data-cdtheme=light] .chip.on,html[data-cdtheme=light] .chip.cur,html[data-cdtheme=light] .chip[aria-current]{'
+    + 'background:rgba(15,157,107,.14)!important;border-color:rgba(15,157,107,.55)!important}'
+    + 'html[data-cdtheme=light] .chip.on span,html[data-cdtheme=light] .chip.cur span{color:#0b6b4b!important}'
+    + 'html[data-cdtheme=light] .screen{background:#f1f5fa!important;border-color:rgba(15,23,42,.12)!important}'
+    + 'html[data-cdtheme=light] .sc-main{color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .sc-main.err{color:#c2303f!important}'
+    + 'html[data-cdtheme=light] .cdt-t{color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .cdt-y{color:#43526b!important}'
+    + 'html[data-cdtheme=light] .cdt-w{color:#77839a!important}'
+    + 'html[data-cdtheme=light] .cdt-sep{background:rgba(15,23,42,.12)!important}'
+    + 'html[data-cdtheme=light] .cdt-pick{background:rgba(15,23,42,.05)!important;'
+    + 'border-color:rgba(15,23,42,.12)!important;color:#1a2436!important}'
+    + 'html[data-cdtheme=light] .cdt-d{background:rgba(15,23,42,.05)!important;color:#5d6a80!important;'
+    + 'border-color:rgba(15,23,42,.1)!important}'
+    + 'html[data-cdtheme=light] #cdCityPop{background:#fff!important;border-color:rgba(15,23,42,.14)!important;'
+    + 'box-shadow:0 22px 54px -22px rgba(15,23,42,.4)!important}'
+    + 'html[data-cdtheme=light] #cdCityQ{background:#f4f7fb!important;border-color:rgba(15,23,42,.14)!important;'
+    + 'color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] #cdCityQ::placeholder{color:#93a0b4!important}'
+    + 'html[data-cdtheme=light] .cdt-o{color:#26334a!important}'
+    + 'html[data-cdtheme=light] .cdt-o:hover,html[data-cdtheme=light] .cdt-o.on{'
+    + 'background:rgba(26,127,212,.14)!important;color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .cdt-o.cur{color:#0b7d55!important}'
+    + 'html[data-cdtheme=light] .cdt-o i{color:#77839a!important}'
+    + 'html[data-cdtheme=light] .cdt-empty{color:#77839a!important}'
+    + 'html[data-cdtheme=light] #cdCityList::-webkit-scrollbar-thumb{background:rgba(15,23,42,.2);background-clip:padding-box}'
     + '.cdp-hide{display:none!important}';
 
   function style() {
@@ -103,8 +146,9 @@
     return m;
   }
   function initPWA() {
-    if (!document.querySelector('link[rel=manifest]')) head('link', 'manifest.json');
-    if (!document.querySelector('link[rel=apple-touch-icon]')) head('link', 'icon.svg', { sizes: 'any' });
+    if (!document.querySelector('link[rel=manifest]')) head('manifest', 'manifest.json');
+    if (!document.querySelector('link[rel=apple-touch-icon]')) head('apple-touch-icon', 'icon.svg', { sizes: 'any' });
+    if (!document.querySelector('link[rel=icon]')) head('icon', 'icon.svg', { type: 'image/svg+xml' });
     var tc = document.querySelector('meta[name=theme-color]');
     if (!tc) meta('theme-color', '#070b14', 'cdpThemeColor'); else tc.id = 'cdpThemeColor';
     if (!document.querySelector('meta[name=apple-mobile-web-app-capable]')) {
@@ -339,7 +383,7 @@
     loadB();
     window.cdp = {
       theme: applyTheme, snap: takeSnap, snapshots: function () { return lsj(K.snaps, []); },
-      icons: toggleIcons, install: doInstall, version: 'plus-1'
+      icons: toggleIcons, install: doInstall, version: 'plus-1b'
     };
   }
 
