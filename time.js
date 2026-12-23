@@ -144,12 +144,20 @@
     +   'border-radius:7px;color:#eaf0fb;font-family:inherit;font-size:11.5px;padding:5px 8px;outline:none}'
     + '#cdCityQ:focus{border-color:rgba(55,169,245,.6);background:rgba(55,169,245,.1)}'
     + '#cdCityQ::placeholder{color:#5b677d}'
-    + '#cdCityList{max-height:196px;overflow:auto;display:flex;flex-direction:column;min-width:96px}'
+    + '#cdCityList{max-height:236px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;'
+    +   'min-width:96px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.24) transparent}'
+    + '#cdCityList::-webkit-scrollbar{width:9px}'
+    + '#cdCityList::-webkit-scrollbar-track{background:transparent}'
+    + '#cdCityList::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px;'
+    +   'border:2px solid transparent;background-clip:padding-box}'
+    + '#cdCityList::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.36);background-clip:padding-box}'
     + '.cdt-o{display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;'
     +   'color:#cfe0f7;font-family:inherit;font-size:11.5px;text-align:left;padding:5px 7px;border-radius:6px;'
     +   'cursor:pointer;white-space:nowrap}'
     + '.cdt-o:hover,.cdt-o.on{background:rgba(55,169,245,.2);color:#fff}'
     + '.cdt-o.cur{color:#8ef0c4}'
+    + '.cdt-o.cur i{color:#5fbf95}'
+    + '.cdt-o span{overflow:hidden;text-overflow:ellipsis;min-width:0}'
     + '.cdt-o i{font-style:normal;font-size:9.5px;color:#67748c;font-variant-numeric:tabular-nums}'
     + '.cdt-o.cur i{color:#5fbf95}'
     + '.cdt-empty{font-size:11px;color:#67748c;text-align:center;padding:8px 6px}';
@@ -309,7 +317,15 @@
       closePop();
     });
     window.addEventListener('resize', closePop);
-    window.addEventListener('scroll', closePop, true);
+    /* 只有弹层外面的滚动才关闭；弹层里列表自己滚动（滚轮/拖滚动条）不关 */
+    window.addEventListener('scroll', function (e) {
+      if (!pop || pop.hidden) return;
+      var t = e.target;
+      if (t && t.nodeType === 1 && pop.contains(t)) return;
+      closePop();
+    }, true);
+    /* 弹层内滚轮继续滚，不让页面跟着动 */
+    pop.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
   }
 
   function mark(opts){
@@ -359,7 +375,7 @@
     pop.style.width = 'auto';
     pop.style.minWidth = '0';
     pop.hidden = false;
-    var w = Math.max(150, Math.min(220, pop.offsetWidth));
+    var w = Math.max(168, Math.min(248, pop.offsetWidth));
     pop.style.width = w + 'px';
     var r = btn.getBoundingClientRect();
     var ph = pop.offsetHeight;
