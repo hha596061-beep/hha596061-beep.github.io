@@ -89,6 +89,18 @@
   }
 
   /* ---------- 推本机到云端 ---------- */
+  async function cloudUrlSet(){
+    try{
+      if (typeof cloudBase !== 'function' || typeof cloudHead !== 'function') return null;
+      var r = await fetch(cloudBase() + '?select=url', { headers: cloudHead(), cache: 'no-store' });
+      if (!r.ok) return null;
+      var rows = await r.json();
+      var s = {};
+      (rows || []).forEach(function (x) { if (x && x.url) s[keyOf(x.url)] = 1; });
+      return s;
+    } catch (e){ return null; }
+  }
+
   async function pushLocal(){
     var list = locals();
     if (!list.length){ say('没有待上传的本机网址'); return; }
@@ -96,10 +108,24 @@
 
     var old = els.pushTitle.textContent;
     els.push.classList.add('cd-busy');
-    var ok = 0, fail = 0;
-    for (var i = 0; i < list.length; i++){
-      els.pushTitle.textContent = '正在上传 ' + (i + 1) + ' / ' + list.length + '…';
-      var b = list[i];
+    els.pushTitle.textContent = '正在检查云端…';
+
+    var have = await cloudUrlSet();
+    var queue = have ? list.filter(function (b) { return !have[keyOf(b.url)]; }) : list;
+    var skip = list.length - queue.length;
+
+    if (!queue.length){
+      els.pushTitle.textContent = old;
+      els.push.classList.remove('cd-busy');
+      refreshCount();
+      say('这些网址云端已经有了，无需重复上传');
+      return;
+    }
+
+    var ok = 0, fail = 0, aborted = false;
+    for (var i = 0; i < queue.length; i++){
+      els.pushTitle.textContent = '正在上传 ' + (i + 1) + ' / ' + queue.length + '…';
+      var b = queue[i];
       try{
         var row = await cloudAdd(b);
         b.id = row.id;
@@ -107,14 +133,21 @@
         b.src = 'cloud';
         b.created = row.created;
         ok++;
-      } catch (e){ fail++; }
+      } catch (e){
+        fail++;
+        if (/40[13]/.test(String((e && e.message) || ''))){ aborted = true; break; }
+      }
     }
+
     els.pushTitle.textContent = old;
     els.push.classList.remove('cd-busy');
     if (typeof saveBm === 'function') saveBm();
     if (typeof renderBm === 'function') renderBm();
     refreshCount();
-    say(fail ? ('已上传 ' + ok + ' 条，' + fail + ' 条失败') : ('已上传 ' + ok + ' 条到云端'));
+
+    if (aborted) say('口令不对或未填写，已停止上传');
+    else if (fail) say('已上传 ' + ok + ' 条，' + fail + ' 条失败');
+    else say('已上传 ' + ok + ' 条到云端' + (skip ? ('，跳过 ' + skip + ' 条已存在') : ''));
   }
 
   /* ---------- 备份 / 恢复 ---------- */
