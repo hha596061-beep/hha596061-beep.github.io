@@ -48,7 +48,9 @@
     + 'html[data-cdtheme=light] .act.star.on{color:#b8860b!important;background:rgba(255,207,92,.18)!important;'
     + 'border-color:rgba(184,134,11,.34)!important}'
     + '.fav{position:relative;overflow:hidden}'
-    + '.fav .cdp-fi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff}'
+    + '.fav .cdp-fi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#f5f9ff;padding:2px;opacity:0;transition:opacity .16s}'
+    + '.fav .cdp-fi.ok{opacity:1}'
+    + '.fav.has-ico{color:transparent!important}'
     + '#cdpSnapMask .modal{width:min(440px,100%)}'
     + '.cdp-snap{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid rgba(255,255,255,.09);'
     + 'background:rgba(255,255,255,.035);border-radius:10px;margin-top:7px;font-size:11.5px}'
@@ -188,33 +190,72 @@
     } catch (e) { tip('安装没成功，请用浏览器菜单添加'); }
   }
 
-  /* ---------- 真图标 ---------- */
+  /* ---------- 真图标：内置官方图标 → 站点自身 favicon → 首字母兜底 ---------- */
+  var ICO = null;
   function iconOn() { return lsg(K.icon, '1') === '1'; }
+  function hostFix(h) {
+    var s = String(h == null ? '' : h).trim().toLowerCase();
+    if (!s) return '';
+    var p = s.indexOf('://');
+    if (p >= 0) s = s.slice(p + 3);
+    var sp = s.indexOf(' ');
+    if (sp >= 0) s = s.slice(0, sp);
+    s = s.split('/')[0].split('?')[0].split('#')[0].split(':')[0];
+    if (s.indexOf('www.') === 0) s = s.slice(4);
+    if (s.charAt(s.length - 1) === '.') s = s.slice(0, -1);
+    return s;
+  }
+  function iconChain(host) {
+    if (!host) return [];
+    var b = ICO && (ICO[host] || ICO['www.' + host]);
+    if (b) return [b];
+    return ['https://' + host + '/favicon.ico', 'https://' + host + '/apple-touch-icon.png', 'https://' + host + '/favicon.png'];
+  }
+  function ensureIconsData(cb) {
+    if (window.CDP_ICONS) { ICO = window.CDP_ICONS; return cb(); }
+    if (document.getElementById('cdpIconsData')) { setTimeout(cb, 250); return; }
+    var s = document.createElement('script');
+    s.id = 'cdpIconsData';
+    s.src = 'icons-data.js?v=1';
+    s.async = true;
+    var done = false;
+    var fin = function () { if (done) return; done = true; ICO = window.CDP_ICONS || null; cb(); };
+    s.onload = fin; s.onerror = fin;
+    document.head.appendChild(s);
+    setTimeout(fin, 2000);
+  }
   function decorateIcons() {
     if (!iconOn()) return;
+    if (!ICO && window.CDP_ICONS) ICO = window.CDP_ICONS;
+    if (!ICO) { ensureIconsData(function () { try { decorateIcons(); } catch (e) {} }); return; }
     var cards = document.querySelectorAll('#bmGrid .bk');
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
       if (c.querySelector('.fav .cdp-fi')) continue;
       var fav = c.querySelector('.fav'), he = c.querySelector('.host');
       if (!fav || !he) continue;
-      var host = he.firstChild ? String(he.firstChild.textContent).trim() : '';
-      if (!host) continue;
+      var host = hostFix(he.firstChild ? String(he.firstChild.textContent) : he.textContent);
+      if (!(fav.textContent || '').trim()) fav.textContent = (host || '\u00b7').charAt(0).toUpperCase();
+      var chain = iconChain(host);
+      if (!chain.length) continue;
       var img = document.createElement('img');
       img.className = 'cdp-fi'; img.alt = '';
-      img.setAttribute('loading', 'lazy');
       img.setAttribute('referrerpolicy', 'no-referrer');
-      img.setAttribute('data-s', '0');
-      img.addEventListener('error', function () {
-        if (this.getAttribute('data-s') === '0') {
-          this.setAttribute('data-s', '1');
-          this.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host);
-        } else if (this.parentNode) this.parentNode.removeChild(this);
-      });
-      img.src = 'https://icons.duckduckgo.com/ip3/' + host + '.ico';
+      img.setAttribute('data-i', '0');
+      (function (im, ch) {
+        var guard = setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); if (fav) fav.classList.remove('has-ico'); }, 4500);
+        im.addEventListener('load', function () { clearTimeout(guard); im.classList.add('ok'); if (fav) fav.classList.add('has-ico'); });
+        im.addEventListener('error', function () {
+          var n = Number(im.getAttribute('data-i')) + 1;
+          if (n < ch.length) { im.setAttribute('data-i', String(n)); im.src = ch[n]; }
+          else { clearTimeout(guard); if (im.parentNode) im.parentNode.removeChild(im); if (fav) fav.classList.remove('has-ico'); }
+        });
+        im.src = ch[0];
+      })(img, chain);
       fav.appendChild(img);
     }
   }
+
   function toggleIcons() {
     var on = iconOn();
     lss(K.icon, on ? '0' : '1');
@@ -383,7 +424,7 @@
     loadB();
     window.cdp = {
       theme: applyTheme, snap: takeSnap, snapshots: function () { return lsj(K.snaps, []); },
-      icons: toggleIcons, install: doInstall, version: 'plus-1b'
+      icons: toggleIcons, install: doInstall, version: 'plus-1c'
     };
   }
 
