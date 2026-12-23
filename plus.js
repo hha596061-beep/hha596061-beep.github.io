@@ -1,0 +1,348 @@
+/* plus.js — 增强包 A：主题 / PWA / 真图标 / 快照 / 面板入口；随后载入 plus2.js（批量·自检·汇率工具）
+   约定：本文件不出现双引号字符，HTML 属性一律用单引号，避免转义问题 */
+(function () {
+  'use strict';
+  var K = { theme: 'currency-desk.theme.v1', snaps: 'currency-desk.snaps.v1', icon: 'currency-desk.icons.v1' };
+  var BM = 'currency-desk.bookmarks.v2', TAG = 'currency-desk.tags.v1', FAV = 'currency-desk.favs.v1',
+      NOTE = 'currency-desk.notes.v1', MEMO = 'currency-desk.memo.v1', ORDER = 'currency-desk.order.v1';
+  var STORE = [BM, TAG, FAV, NOTE, MEMO, ORDER];
+
+  function lsg(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsj(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function tip(m) { try { if (typeof toast === 'function') toast(m); } catch (e) {} }
+  function G(id) { return document.getElementById(id); }
+  function mk(t, c) { var d = document.createElement(t); if (c) d.className = c; return d; }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
+  }
+  function standalone() {
+    try { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+    catch (e) { return false; }
+  }
+  function weixin() { return /MicroMessenger/i.test(navigator.userAgent || ''); }
+
+  var CSS = ''
+    + 'html[data-cdtheme=light]{color-scheme:light;--bg:#eef2f7;--card:#fff;--stroke:rgba(15,23,42,.11);'
+    + '--txt:#0f1a2b;--txt-2:#43526b;--txt-3:#77839a;--accent:#0f9d6b;--accent-2:#1a7fd4}'
+    + 'html[data-cdtheme=light] body{background:#eef2f7!important;background-image:none!important}'
+    + 'html[data-cdtheme=light] .card,html[data-cdtheme=light] .bk{background:#fff!important;'
+    + 'border-color:rgba(15,23,42,.1)!important;box-shadow:0 1px 2px rgba(15,23,42,.05)!important}'
+    + 'html[data-cdtheme=light] .search,html[data-cdtheme=light] .pick,html[data-cdtheme=light] .tag,'
+    + 'html[data-cdtheme=light] .chip,html[data-cdtheme=light] .btn-ico,html[data-cdtheme=light] .icon-btn,'
+    + 'html[data-cdtheme=light] .act,html[data-cdtheme=light] .bk-note,html[data-cdtheme=light] .cd-act,'
+    + 'html[data-cdtheme=light] .btn{background:rgba(15,23,42,.045)!important;'
+    + 'border-color:rgba(15,23,42,.11)!important;color:#26334a!important}'
+    + 'html[data-cdtheme=light] .key{background:#fff!important;border-color:rgba(15,23,42,.13)!important;color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .dd,html[data-cdtheme=light] .modal,html[data-cdtheme=light] .cd-dock-panel{'
+    + 'background:#fff!important;border-color:rgba(15,23,42,.12)!important;box-shadow:0 24px 60px -24px rgba(15,23,42,.35)!important}'
+    + 'html[data-cdtheme=light] .mask{background:rgba(15,23,42,.42)!important}'
+    + 'html[data-cdtheme=light] .cd-dock-fab{color:#0f1a2b;border-color:rgba(15,23,42,.16)!important;'
+    + 'background:linear-gradient(160deg,rgba(26,127,212,.18),rgba(15,157,107,.16))!important}'
+    + 'html[data-cdtheme=light] .btn.primary{background:#1a7fd4!important;border-color:#1a7fd4!important;color:#fff!important}'
+    + 'html[data-cdtheme=light] .toast{background:#fff!important;color:#0f1a2b!important;border-color:rgba(15,23,42,.12)!important}'
+    + 'html[data-cdtheme=light] input,html[data-cdtheme=light] textarea{color:#0f1a2b!important}'
+    + 'html[data-cdtheme=light] .bk.pinned{background:linear-gradient(180deg,rgba(255,207,92,.16),#fff)!important;'
+    + 'border-color:rgba(184,134,11,.3)!important}'
+    + 'html[data-cdtheme=light] .act.star.on{color:#b8860b!important;background:rgba(255,207,92,.18)!important;'
+    + 'border-color:rgba(184,134,11,.34)!important}'
+    + '.fav{position:relative;overflow:hidden}'
+    + '.fav .cdp-fi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff}'
+    + '#cdpSnapMask .modal{width:min(440px,100%)}'
+    + '.cdp-snap{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid rgba(255,255,255,.09);'
+    + 'background:rgba(255,255,255,.035);border-radius:10px;margin-top:7px;font-size:11.5px}'
+    + '.cdp-snap .t{flex:1;min-width:0;color:var(--txt)}'
+    + '.cdp-snap .t i{display:block;font-style:normal;font-size:10px;color:var(--txt-3);margin-top:2px}'
+    + '.cdp-snap button{border:1px solid rgba(255,209,102,.4);background:rgba(255,209,102,.14);color:#ffd98a;'
+    + 'font-family:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px;cursor:pointer;flex:none}'
+    + 'html[data-cdtheme=light] .cdp-snap{background:rgba(15,23,42,.03)!important;border-color:rgba(15,23,42,.09)!important}'
+    + 'html[data-cdtheme=light] .cdp-snap button{color:#8a6100!important;border-color:rgba(184,134,11,.4)!important;'
+    + 'background:rgba(255,207,92,.24)!important}'
+    + '.cdp-hide{display:none!important}';
+
+  function style() {
+    if (G('cdpCSS')) return;
+    var s = mk('style'); s.id = 'cdpCSS'; s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  /* ---------- 主题 ---------- */
+  var TH = ['dark', 'light', 'auto'], TL = { dark: '深色', light: '浅色', auto: '跟随系统' };
+  function curTheme() { var t = lsg(K.theme, 'dark'); return TH.indexOf(t) < 0 ? 'dark' : t; }
+  function applyTheme(t) {
+    if (!t) t = curTheme();
+    lss(K.theme, t);
+    var real = t;
+    if (t === 'auto') {
+      var l = false;
+      try { l = !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); } catch (e) {}
+      real = l ? 'light' : 'dark';
+    }
+    document.documentElement.setAttribute('data-cdtheme', real);
+    var b = G('cdpThemeBtn');
+    if (b) { var bb = b.querySelector('b'); if (bb) bb.textContent = '主题 · ' + TL[t]; }
+    var m = G('cdpThemeColor');
+    if (m) m.setAttribute('content', real === 'light' ? '#eef2f7' : '#070b14');
+    return real;
+  }
+
+  /* ---------- PWA ---------- */
+  var dp = null;
+  function head(rel, href, attrs) {
+    var l = document.createElement('link');
+    l.rel = rel; l.href = href;
+    if (attrs) for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) l.setAttribute(k, attrs[k]);
+    document.head.appendChild(l);
+  }
+  function meta(name, content, id) {
+    var m = document.createElement('meta');
+    m.setAttribute('name', name); m.setAttribute('content', content);
+    if (id) m.id = id;
+    document.head.appendChild(m);
+    return m;
+  }
+  function initPWA() {
+    if (!document.querySelector('link[rel=manifest]')) head('link', 'manifest.json');
+    if (!document.querySelector('link[rel=apple-touch-icon]')) head('link', 'icon.svg', { sizes: 'any' });
+    var tc = document.querySelector('meta[name=theme-color]');
+    if (!tc) meta('theme-color', '#070b14', 'cdpThemeColor'); else tc.id = 'cdpThemeColor';
+    if (!document.querySelector('meta[name=apple-mobile-web-app-capable]')) {
+      meta('apple-mobile-web-app-capable', 'yes');
+      meta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+      meta('apple-mobile-web-app-title', '个人工作站');
+    }
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          try {
+            reg.addEventListener('updatefound', function () {
+              var w = reg.installing;
+              if (!w) return;
+              w.addEventListener('statechange', function () {
+                if (w.state === 'installed' && navigator.serviceWorker.controller) tip('页面已有新版本，重开一次就能用上');
+              });
+            });
+          } catch (e) {}
+        }).catch(function () {});
+      });
+    }
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); dp = e;
+      var b = G('cdpInstall');
+      if (b) { b.classList.remove('cdp-hide'); var i = b.querySelector('i'); if (i) i.textContent = '点这里装到桌面，能离线打开'; }
+    });
+    window.addEventListener('appinstalled', function () { dp = null; tip('已添加到桌面'); });
+  }
+  function doInstall() {
+    if (standalone()) { tip('现在已经是独立窗口了'); return; }
+    if (weixin()) { tip('微信里装不了：点右上 ··· → 在浏览器打开，再用浏览器菜单添加'); return; }
+    if (!dp) { tip('这个浏览器没弹安装入口：用菜单里的「添加到主屏幕 / 添加到桌面」'); return; }
+    try {
+      dp.prompt();
+      if (dp.userChoice) dp.userChoice.then(function () { dp = null; });
+    } catch (e) { tip('安装没成功，请用浏览器菜单添加'); }
+  }
+
+  /* ---------- 真图标 ---------- */
+  function iconOn() { return lsg(K.icon, '1') === '1'; }
+  function decorateIcons() {
+    if (!iconOn()) return;
+    var cards = document.querySelectorAll('#bmGrid .bk');
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (c.querySelector('.fav .cdp-fi')) continue;
+      var fav = c.querySelector('.fav'), he = c.querySelector('.host');
+      if (!fav || !he) continue;
+      var host = he.firstChild ? String(he.firstChild.textContent).trim() : '';
+      if (!host) continue;
+      var img = document.createElement('img');
+      img.className = 'cdp-fi'; img.alt = '';
+      img.setAttribute('loading', 'lazy');
+      img.setAttribute('referrerpolicy', 'no-referrer');
+      img.setAttribute('data-s', '0');
+      img.addEventListener('error', function () {
+        if (this.getAttribute('data-s') === '0') {
+          this.setAttribute('data-s', '1');
+          this.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host);
+        } else if (this.parentNode) this.parentNode.removeChild(this);
+      });
+      img.src = 'https://icons.duckduckgo.com/ip3/' + host + '.ico';
+      fav.appendChild(img);
+    }
+  }
+  function toggleIcons() {
+    var on = iconOn();
+    lss(K.icon, on ? '0' : '1');
+    if (on) {
+      var im = document.querySelectorAll('#bmGrid .fav .cdp-fi');
+      for (var i = 0; i < im.length; i++) im[i].parentNode.removeChild(im[i]);
+      tip('已关掉真图标，改回首字母');
+    } else { decorateIcons(); tip('已开启真图标'); }
+  }
+
+  /* ---------- 本机快照 ---------- */
+  function takeSnap(label) {
+    var d = { at: Date.now(), label: label || '手动', store: {} };
+    STORE.forEach(function (k) {
+      var raw = lsg(k, null);
+      if (raw == null) return;
+      try { d.store[k] = JSON.parse(raw); } catch (e) { d.store[k] = raw; }
+    });
+    var arr = lsj(K.snaps, []);
+    if (!Array.isArray(arr)) arr = [];
+    arr.unshift(d);
+    lss(K.snaps, JSON.stringify(arr.slice(0, 10)));
+    return d;
+  }
+  function snapN(d) {
+    var a = d && d.store && d.store[BM];
+    return Array.isArray(a) ? a.length : 0;
+  }
+  function openSnaps() {
+    var arr = lsj(K.snaps, []);
+    if (!Array.isArray(arr) || !arr.length) { takeSnap('手动'); arr = lsj(K.snaps, []); }
+    var box = G('cdpSnapList');
+    if (!box) return;
+    box.innerHTML = arr.map(function (d, i) {
+      var t = '';
+      try { t = new Date(d.at).toLocaleString('zh-CN', { hour12: false }); } catch (e) { t = String(d.at); }
+      return `<div class='cdp-snap'><div class='t'><b>${esc(d.label || '快照')} · ${snapN(d)} 条收藏</b>` +
+        `<i>${esc(t)}</i></div><button data-i='${i}'>回滚</button></div>`;
+    }).join('');
+    var m = G('cdpSnapMask');
+    if (m) m.classList.add('show');
+  }
+  function rollback(i) {
+    var arr = lsj(K.snaps, []), d = arr[i];
+    if (!d || !d.store) { tip('这份快照读不出来'); return; }
+    Object.keys(d.store).forEach(function (k) {
+      var v = d.store[k];
+      try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {}
+    });
+    var m = G('cdpSnapMask');
+    if (m) m.classList.remove('show');
+    tip('已回滚到「' + (d.label || '快照') + '」，正在刷新');
+    setTimeout(function () { location.reload(); }, 900);
+  }
+
+  /* ---------- 面板按钮 ---------- */
+  function act(id, ico, cls, title, sub) {
+    var b = document.createElement('button');
+    b.className = 'cd-act'; b.id = id;
+    b.innerHTML = `<span class='ico ${cls}'>${ico}</span><span class='txt'><b>${title}</b><i>${sub}</i></span>`;
+    b.addEventListener('click', function (e) { e.stopPropagation(); });
+    return b;
+  }
+  function buildDock() {
+    var body = document.querySelector('#cdDockPanel .cd-dock-body');
+    if (!body || G('cdpSnap')) return false;
+
+    var snap = act('cdpSnap', '🗂', 'warn', '历史快照', '误删或误覆盖后，退回上一步的状态');
+    snap.onclick = function () { openSnaps(); };
+
+    var th = act('cdpThemeBtn', '◐', 'info', '主题 · ' + TL[curTheme()], '深色 / 浅色 / 跟随系统，点一下换一个');
+    th.onclick = function () {
+      var i = TH.indexOf(curTheme());
+      var nx = TH[(i + 1) % TH.length];
+      applyTheme(nx);
+      var bb = th.querySelector('b');
+      if (bb) bb.textContent = '主题 · ' + TL[nx];
+    };
+
+    var ic = act('cdpIconBtn', '🖼', 'info', '网站真图标',
+      iconOn() ? '正在用网站自己的图标（点一下关掉）' : '现在用首字母色块（点一下开启）');
+    ic.onclick = function () {
+      toggleIcons();
+      var s = ic.querySelector('i');
+      if (s) s.textContent = iconOn() ? '正在用网站自己的图标（点一下关掉）' : '现在用首字母色块（点一下开启）';
+    };
+
+    var inst = act('cdpInstall', '📲', 'ok', '添加到桌面', '像 App 一样装到手机桌面，能离线打开');
+    inst.onclick = function () { doInstall(); };
+    if (standalone()) inst.classList.add('cdp-hide');
+
+    body.appendChild(snap);
+    body.appendChild(th);
+    body.appendChild(ic);
+    body.appendChild(inst);
+    return true;
+  }
+
+  function buildSnapMask() {
+    if (G('cdpSnapMask')) return;
+    var m = mk('div', 'mask');
+    m.id = 'cdpSnapMask';
+    m.innerHTML = `<div class='modal'><h3>历史快照</h3>` +
+      `<div class='sub'>本机自动留的最近 10 份数据（上云前、批量删除前）。回滚会用那份数据替换现在本机的收藏与备忘，随后页面刷新。</div>` +
+      `<div id='cdpSnapList' style='max-height:44vh;overflow-y:auto'></div>` +
+      `<div class='modal-foot'><button class='btn' id='cdpSnapClose'>关闭</button></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('show'); });
+    G('cdpSnapClose').onclick = function () { m.classList.remove('show'); };
+    G('cdpSnapList').addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'BUTTON') return;
+      if (t.getAttribute('data-arm') !== '1') {
+        t.setAttribute('data-arm', '1'); t.textContent = '确认回滚';
+        setTimeout(function () { if (t) { t.setAttribute('data-arm', '0'); t.textContent = '回滚'; } }, 4000);
+        return;
+      }
+      rollback(Number(t.getAttribute('data-i')));
+    });
+  }
+
+  function watchGrid() {
+    var g = G('bmGrid');
+    if (!g || !window.MutationObserver) return;
+    var t = null;
+    new MutationObserver(function () {
+      clearTimeout(t);
+      t = setTimeout(function () { try { decorateIcons(); } catch (e) {} }, 40);
+    }).observe(g, { childList: true });
+  }
+  function hookPush() {
+    var p = G('cdPush');
+    if (!p || p.__cdpSnap) return;
+    p.__cdpSnap = 1;
+    p.addEventListener('click', function () { try { takeSnap('上云前'); } catch (e) {} }, true);
+  }
+
+  function loadB() {
+    if (G('cdpPlus2')) return;
+    var s = document.createElement('script');
+    s.id = 'cdpPlus2'; s.src = 'plus2.js?v=1'; s.async = false;
+    document.head.appendChild(s);
+  }
+
+  function boot() {
+    style();
+    applyTheme();
+    initPWA();
+    try { buildSnapMask(); } catch (e) {}
+    try { watchGrid(); } catch (e) {}
+    try { decorateIcons(); } catch (e) {}
+    var n = 0;
+    var iv = setInterval(function () {
+      n++;
+      try { if (buildDock()) { hookPush(); clearInterval(iv); } } catch (e) {}
+      if (n > 40) clearInterval(iv);
+    }, 250);
+    try {
+      if (window.matchMedia) {
+        var mq = matchMedia('(prefers-color-scheme: light)');
+        var f = function () { if (curTheme() === 'auto') applyTheme('auto'); };
+        if (mq.addEventListener) mq.addEventListener('change', f);
+        else if (mq.addListener) mq.addListener(f);
+      }
+    } catch (e) {}
+    loadB();
+    window.cdp = {
+      theme: applyTheme, snap: takeSnap, snapshots: function () { return lsj(K.snaps, []); },
+      icons: toggleIcons, install: doInstall, version: 'plus-1'
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
