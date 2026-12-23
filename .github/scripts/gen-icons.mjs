@@ -29,6 +29,40 @@ const SITES = [
 const PRE = {};
 for (const it of SITES) PRE[it[0]] = it[1];
 
+/* 常用官网推荐集：页面首次加载时自动补齐到收藏里（已存在或用户删过的会跳过） */
+const SEEDS = [
+  ['百度', 'https://www.baidu.com/', '搜索入口', '工具'],
+  ['Google', 'https://www.google.com/', '国际搜索', '工具'],
+  ['ChatGPT', 'https://chatgpt.com/', 'AI 对话', '工具'],
+  ['Claude', 'https://claude.ai/', 'AI 长文与代码', '工具'],
+  ['高德地图', 'https://www.amap.com/', '路线与导航', '工具'],
+  ['阿里云', 'https://www.aliyun.com/', '云服务控制台', '工具'],
+  ['知乎', 'https://www.zhihu.com/', '问答与经验', '学习'],
+  ['CSDN', 'https://www.csdn.net/', '技术文章', '学习'],
+  ['掘金', 'https://juejin.cn/', '开发者社区', '学习'],
+  ['Stack Overflow', 'https://stackoverflow.com/', '编程问答', '学习'],
+  ['MDN', 'https://developer.mozilla.org/zh-CN/', '前端文档', '学习'],
+  ['维基百科', 'https://zh.wikipedia.org/', '百科', '学习'],
+  ['微博', 'https://weibo.com/', '热点与热搜', '资讯'],
+  ['新浪新闻', 'https://news.sina.com.cn/', '国内新闻', '资讯'],
+  ['X', 'https://x.com/', '实时动态', '资讯'],
+  ['BBC', 'https://www.bbc.com/', '国际新闻', '资讯'],
+  ['哔哩哔哩', 'https://www.bilibili.com/', '视频与教程', '娱乐'],
+  ['YouTube', 'https://www.youtube.com/', '视频', '娱乐'],
+  ['豆瓣', 'https://www.douban.com/', '影视评分', '娱乐'],
+  ['淘宝', 'https://www.taobao.com/', '网购', '生活'],
+  ['京东', 'https://www.jd.com/', '自营与物流', '生活'],
+  ['小红书', 'https://www.xiaohongshu.com/', '种草与攻略', '生活'],
+  ['12306', 'https://www.12306.cn/', '火车票', '生活'],
+  ['Amazon', 'https://www.amazon.com/', '海外购物', '生活'],
+  ['Yahoo Finance', 'https://finance.yahoo.com/', '美股与汇率行情', '金融'],
+  ['TradingView', 'https://www.tradingview.com/', 'K 线与技术图表', '金融'],
+  ['国家外汇管理局', 'https://www.safe.gov.cn/', '外汇政策与数据', '金融'],
+  ['Notion', 'https://www.notion.so/', '笔记与项目', '工作'],
+  ['LinkedIn', 'https://www.linkedin.com/', '职场人脉', '工作']
+];
+const SEED_HOSTS = SEEDS.map((x) => normHost(x[1]));
+
 function normHost(u) {
   let s = String(u == null ? '' : u).trim().toLowerCase();
   if (!s) return '';
@@ -90,7 +124,7 @@ if (fs.existsSync('icons-data.js')) {
 
 const hosts = await cloudHosts();
 console.log('cloud hosts', hosts.length, hosts.join(','));
-const list = [...new Set([...hosts, ...Object.keys(PRE), ...Object.keys(map)])];
+const list = [...new Set([...hosts, ...Object.keys(PRE), ...Object.keys(map), ...SEED_HOSTS])];
 
 for (const host of list) {
   if (map[host]) continue;
@@ -191,7 +225,56 @@ const DEADFIX = `/* 失效自检纠偏：https 页面无法探测 http 站点（
   if (g) { try { new MutationObserver(function () { sanitize(); }).observe(g, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {} }
 })();
 `;
-const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */' + NL + FIX + DEADFIX + 'window.CDP_ICONS = {' + NL + body + NL + '};' + NL;
+const SEEDJS = `/* 常用官网推荐集：自动补齐到收藏（已存在跳过；用户删过的写入 REMOVED 名单后不再补） */
+var CDP_SEEDS = ` + JSON.stringify(SEEDS.map((x) => ({ t: x[0], u: x[1], n: x[2], g: x[3] }))) + `;
+(function () {
+  var VER = 'cdp.seeds.v1';
+  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function ensureTags() {
+    try {
+      if (typeof TAGS === 'undefined' || !Array.isArray(TAGS) || typeof saveTags !== 'function') return;
+      var colors = { '生活': '#5fd0c8', '娱乐': '#ffa06b' };
+      var need = {}, has = {}, added = 0, k;
+      for (var i = 0; i < CDP_SEEDS.length; i++) need[CDP_SEEDS[i].g] = 1;
+      for (var j = 0; j < TAGS.length; j++) if (TAGS[j] && TAGS[j].k) has[TAGS[j].k] = 1;
+      for (k in need) {
+        if (has[k]) continue;
+        TAGS.push({ k: k, c: colors[k] || 'hsl(200 68% 62%)' });
+        has[k] = 1; added++;
+      }
+      if (added > 0) { saveTags(); try { renderTags(); } catch (e) {} }
+    } catch (e) {}
+  }
+  function run() {
+    try {
+      if (typeof bookmarks === 'undefined' || !Array.isArray(bookmarks) || !bookmarks.length) return false;
+      if (typeof saveBm !== 'function' || typeof renderBm !== 'function' || typeof ukey !== 'function') return false;
+      if (!document.querySelector('#bmGrid .bk')) return false;
+      if (ls(VER) !== '1') { ensureTags(); lss(VER, '1'); }
+      var have = {}, skip = {};
+      for (var i = 0; i < bookmarks.length; i++) { var b = bookmarks[i]; if (b && b.url) have[String(ukey(b.url))] = 1; }
+      try { (JSON.parse(ls('currency-desk.removed-shared.v1') || '[]') || []).forEach(function (k) { skip[String(k)] = 1; }); } catch (e) {}
+      var add = 0;
+      for (var j = 0; j < CDP_SEEDS.length; j++) {
+        var it = CDP_SEEDS[j], k = String(ukey(it.u));
+        if (have[k] || skip[k]) continue;
+        bookmarks.push({ id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: it.t, url: it.u, note: it.n, tag: it.g, created: Date.now() - (j + 1) * 1000 });
+        have[k] = 1; add++;
+      }
+      if (add > 0) {
+        saveBm();
+        try { renderBm(); } catch (e) {}
+        try { if (typeof renderTags === 'function') renderTags(); } catch (e) {}
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  var ts = [200, 700, 1500, 3000, 5500];
+  for (var t = 0; t < ts.length; t++) setTimeout(run, ts[t]);
+  window.addEventListener('load', function () { setTimeout(run, 1500); setTimeout(run, 3500); });
+})();`;
+const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */' + NL + FIX + SEEDJS + NL + DEADFIX + 'window.CDP_ICONS = {' + NL + body + NL + '};' + NL;
 fs.writeFileSync('icons-data.js', dataJs, 'utf8');
 console.log('icons-data.js bytes', Buffer.byteLength(dataJs), 'hosts', keys.length);
 
@@ -201,7 +284,7 @@ const NEW_CSS = '    + ' + Q + '.fav .cdp-fi{position:absolute;left:0;top:0;widt
   + '    + ' + Q + '.fav .cdp-fi.ok{opacity:1}' + Q + NL
   + '    + ' + Q + '.fav.has-ico{color:transparent!important}' + Q;
 
-const NEW_BLOCK = `  /* ---------- 真图标：彩色官方图标 → 站点自身 favicon → 彩色首字块 ---------- */
+const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自身 favicon → 首字母兜底 ---------- */
   var ICO = null;
   function iconOn() { return lsg(K.icon, '1') === '1'; }
   function hostFix(h) {
