@@ -38,19 +38,27 @@ window.CLOUD = {
     + '#cdSync::before{content:"";width:5px;height:5px;border-radius:50%;background:#3ddc97;flex:none;box-shadow:0 0 6px rgba(61,220,151,.8)}'
     + '#cdSync.err{color:#ff9aa5;border-color:rgba(255,107,122,.34);background:rgba(255,107,122,.08)}'
     + '#cdSync.err::before{background:#ff6b7a;box-shadow:0 0 6px rgba(255,107,122,.9)}'
-    + '.bk .src.local{color:#8b98ae;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05)}'
-    + '.bk .src.cloud{color:#7fe3ff;border-color:rgba(55,169,245,.34);background:rgba(55,169,245,.12)}'
+    + '.host .src.cloud{color:#7fe3ff;border-color:rgba(55,169,245,.4);background:rgba(55,169,245,.14);font-weight:600}'
+    + '.host .src.local{color:#c8d3e4;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.08);font-weight:600}'
     + '#bmGrid .bk[draggable="true"]{cursor:grab}'
-    + '#bmGrid .bk.dragging{opacity:.42;transform:none!important;cursor:grabbing}';
+    + '#bmGrid .bk.dragging{opacity:.45;cursor:grabbing}'
+    + '#bmGrid.cd-dragging .bk{transition:none!important}'
+    + '#bmGrid.cd-dragging .bk:hover{transform:none!important;border-color:rgba(255,255,255,.09)!important;background:rgba(255,255,255,.045)!important;box-shadow:none!important}'
+    + '#bmGrid.cd-dragging .bk.dragging{outline:1px dashed rgba(55,169,245,.6);outline-offset:-3px}';
 
   var pending = null;
   var forceLocal = false;
   var injected = false;
   var els = {};
   var syncState = { ts: 0, err: false };
+  var cloudSet = null;
   var decorating = false;
   var rafId = 0;
   var dragEl = null;
+  var dragging = false;
+  var downOnBtn = false;
+  var rafDrag = 0;
+  var lastEv = null;
 
   function say(m){ if (typeof toast === 'function') toast(m); }
 
@@ -58,19 +66,63 @@ window.CLOUD = {
     return (typeof CLOUD_ON !== 'undefined') ? !!CLOUD_ON : !!(window.CLOUD && window.CLOUD.url && window.CLOUD.key);
   }
 
+  function keyOfUrl(u){
+    try { return typeof ukey === 'function' ? ukey(u) : String(u || ''); } catch (e) { return String(u || ''); }
+  }
+
+  function bmById(id){
+    if (typeof bookmarks === 'undefined' || !Array.isArray(bookmarks)) return null;
+    for (var i = 0; i < bookmarks.length; i++) if (bookmarks[i] && bookmarks[i].id === id) return bookmarks[i];
+    return null;
+  }
+
   function keyOfEl(card){
-    var id = card && card.dataset ? card.dataset.id : '';
-    if (typeof bookmarks !== 'undefined' && Array.isArray(bookmarks)){
-      for (var i = 0; i < bookmarks.length; i++){
-        if (bookmarks[i] && bookmarks[i].id === id){
-          try { return typeof ukey === 'function' ? ukey(bookmarks[i].url) : id; } catch (e) { return id; }
-        }
+    var b = bmById(card && card.dataset ? card.dataset.id : '');
+    if (b) return keyOfUrl(b.url);
+    return card && card.dataset ? (card.dataset.id || '') : '';
+  }
+
+  /* 依据云端真实数据判断某条收藏是否在云端 */
+  function isCloudBm(b){
+    if (!b || !b.url) return false;
+    if (cloudSet) return !!cloudSet[keyOfUrl(b.url)];
+    return b.src === 'cloud';
+  }
+
+  async function loadCloudSet(){
+    if (!cloudEnabled()) return;
+    try{
+      if (typeof cloudBase !== 'function' || typeof cloudHead !== 'function') return;
+      var r = await fetch(cloudBase() + '?select=url', { headers: cloudHead(), cache: 'no-store' });
+      if (!r.ok) return;
+      var rows = await r.json();
+      var s = {};
+      (rows || []).forEach(function (x) { if (x && x.url) s[keyOfUrl(x.url)] = 1; });
+      cloudSet = s;
+      repairSrc();
+      decorate();
+    } catch (e) {}
+  }
+
+  /* 云端已经没有、但本地还标着 cloud 的条目，退回本机 */
+  function repairSrc(){
+    if (!cloudSet || typeof bookmarks === 'undefined' || !Array.isArray(bookmarks)) return;
+    var changed = false;
+    bookmarks.forEach(function (b) {
+      if (!b || !b.url) return;
+      if (b.src === 'cloud' && !cloudSet[keyOfUrl(b.url)]){
+        delete b.src;
+        delete b.cid;
+        changed = true;
       }
+    });
+    if (changed){
+      try { if (typeof saveBm === 'function') saveBm(); if (typeof renderBm === 'function') renderBm(); } catch (e) {}
     }
-    return id;
   }
 
   function applyOrder(){
+    if (dragging) return;
     var grid = document.getElementById('bmGrid');
     if (!grid) return;
     var cards = Array.prototype.slice.call(grid.querySelectorAll('.bk'));
@@ -102,17 +154,19 @@ window.CLOUD = {
       c.draggable = true;
       var host = c.querySelector('.host');
       if (!host) continue;
-      var src = host.querySelector('.src');
-      if (src){
-        if (src.textContent !== '云端') src.textContent = '云端';
-        src.classList.remove('local');
-        src.classList.add('cloud');
-      } else if (on){
-        var e = document.createElement('i');
-        e.className = 'src local';
-        e.textContent = '本机';
-        host.appendChild(e);
+      var tag = host.querySelector('.src');
+      if (!on){ if (tag) tag.remove(); continue; }
+      if (!tag){
+        tag = document.createElement('i');
+        tag.className = 'src';
+        host.appendChild(tag);
       }
+      var b = bmById(c.dataset.id);
+      var cloud = b ? isCloudBm(b) : false;
+      var want = cloud ? '云端' : '本机';
+      if (tag.textContent !== want) tag.textContent = want;
+      var cls = 'src ' + (cloud ? 'cloud' : 'local');
+      if (tag.className !== cls) tag.className = cls;
     }
   }
 
@@ -125,7 +179,7 @@ window.CLOUD = {
     var total = 0, cloud = 0;
     if (typeof bookmarks !== 'undefined' && Array.isArray(bookmarks)){
       total = bookmarks.length;
-      for (var i = 0; i < bookmarks.length; i++) if (bookmarks[i] && bookmarks[i].src === 'cloud') cloud++;
+      for (var i = 0; i < bookmarks.length; i++) if (bookmarks[i] && isCloudBm(bookmarks[i])) cloud++;
     }
     var local = total - cloud;
     if (!cloudEnabled()){
@@ -145,7 +199,8 @@ window.CLOUD = {
   function decorate(){
     if (decorating) return;
     decorating = true;
-    try { applyOrder(); addBadges(); updateSync(); } catch (e) {} finally { decorating = false; }
+    try { try { applyOrder(); } catch (e1) {} try { addBadges(); } catch (e2) {} try { updateSync(); } catch (e3) {} }
+    finally { decorating = false; }
   }
 
   function schedule(){
@@ -153,15 +208,37 @@ window.CLOUD = {
     rafId = requestAnimationFrame(function () { rafId = 0; decorate(); });
   }
 
+  function moveGhost(e){
+    if (!dragEl || !e) return;
+    var grid = document.getElementById('bmGrid');
+    if (!grid) return;
+    var c = e.target && e.target.closest ? e.target.closest('.bk') : null;
+    if (!c || c === dragEl) return;
+    var r = c.getBoundingClientRect();
+    var after = (e.clientY - r.top) > r.height / 2;
+    var ref = after ? c.nextElementSibling : c;
+    if (ref === dragEl) return;
+    if (after && dragEl.nextElementSibling === c) return;
+    if (!after && dragEl.previousElementSibling === c) return;
+    c.parentNode.insertBefore(dragEl, ref);
+  }
+
   function enableDrag(){
     var grid = document.getElementById('bmGrid');
     if (!grid || grid.dataset.cdDrag) return;
     grid.dataset.cdDrag = '1';
 
+    grid.addEventListener('mousedown', function (e) {
+      downOnBtn = !!(e.target && e.target.closest && e.target.closest('button'));
+    });
+
     grid.addEventListener('dragstart', function (e) {
       var c = e.target && e.target.closest ? e.target.closest('.bk') : null;
-      if (!c) return;
+      if (!c){ return; }
+      if (downOnBtn){ e.preventDefault(); return; }
       dragEl = c;
+      dragging = true;
+      grid.classList.add('cd-dragging');
       c.classList.add('dragging');
       try {
         e.dataTransfer.effectAllowed = 'move';
@@ -172,12 +249,9 @@ window.CLOUD = {
     grid.addEventListener('dragover', function (e) {
       if (!dragEl) return;
       e.preventDefault();
-      var c = e.target && e.target.closest ? e.target.closest('.bk') : null;
-      if (!c || c === dragEl) return;
-      var r = c.getBoundingClientRect();
-      var after = (e.clientY - r.top) > r.height / 2;
-      if (after) c.parentNode.insertBefore(dragEl, c.nextSibling);
-      else c.parentNode.insertBefore(dragEl, c);
+      lastEv = e;
+      if (rafDrag) return;
+      rafDrag = requestAnimationFrame(function () { rafDrag = 0; moveGhost(lastEv); });
     });
 
     grid.addEventListener('drop', function (e) { if (dragEl) e.preventDefault(); });
@@ -186,10 +260,14 @@ window.CLOUD = {
       if (!dragEl) return;
       dragEl.classList.remove('dragging');
       dragEl = null;
+      dragging = false;
+      grid.classList.remove('cd-dragging');
+      lastEv = null;
       var cards = Array.prototype.slice.call(grid.querySelectorAll('.bk'));
       var vis = cards.map(keyOfEl);
       var rest = loadOrder().filter(function (k) { return vis.indexOf(k) < 0; });
       saveOrder(vis.concat(rest));
+      decorate();
       say('排序已保存');
     });
   }
@@ -244,6 +322,8 @@ window.CLOUD = {
     bindStar();
     new MutationObserver(function () { schedule(); }).observe(grid, { childList: true });
     decorate();
+    setTimeout(decorate, 600);
+    setTimeout(decorate, 1800);
   }
 
   function addLocalBtn(foot, save){
@@ -260,7 +340,7 @@ window.CLOUD = {
       e.stopPropagation();
       forceLocal = true;
       save.click();
-      setTimeout(function () { forceLocal = false; }, 600);
+      setTimeout(function () { forceLocal = false; }, 800);
     });
     injected = true;
     return true;
@@ -346,6 +426,7 @@ window.CLOUD = {
 
     bindKeys();
     watchGrid();
+    loadCloudSet();
   }
 
   function watchModal(){
@@ -395,13 +476,16 @@ window.CLOUD = {
   }
 
   window.cdAskPass = askPass;
+  window.cdIsCloud = isCloudBm;
 
   async function refreshList(btn){
     if (typeof cloudPull !== 'function' || typeof renderBm !== 'function'){ say('云端未启用'); return; }
     btn.classList.add('cd-spin');
     try{
       var n = await cloudPull();
+      await loadCloudSet();
       renderBm();
+      decorate();
       say('已刷新，' + n + ' 条云端收藏');
     } catch (e){
       say('刷新失败，请检查网络后重试');
@@ -414,10 +498,15 @@ window.CLOUD = {
     setTimeout(function () { say(msg); }, 2300);
   }
 
-  function markSync(r){
+  var setTimer = 0;
+  function markSync(r, m){
     syncState.ts = Date.now();
     syncState.err = !(r && r.ok);
     updateSync();
+    if (r && r.ok && (m === 'POST' || m === 'PATCH' || m === 'DELETE')){
+      clearTimeout(setTimer);
+      setTimer = setTimeout(loadCloudSet, 1200);
+    }
   }
 
   function fakeLocalResponse(){
@@ -468,10 +557,10 @@ window.CLOUD = {
       try {
         r = await rawFetch(input, withToken(init));
       } catch (err) {
-        markSync(null);
+        markSync(null, m);
         throw err;
       }
-      markSync(r);
+      markSync(r, m);
       if (!writable || (r.status !== 401 && r.status !== 403)) return r;
 
       if (isMuted()) return r;
@@ -487,10 +576,10 @@ window.CLOUD = {
       try {
         r2 = await rawFetch(input, withToken(init));
       } catch (err2) {
-        markSync(null);
+        markSync(null, m);
         throw err2;
       }
-      markSync(r2);
+      markSync(r2, m);
       return r2;
     };
   });
