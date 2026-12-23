@@ -79,7 +79,7 @@ window.CLOUD = {
     +   '.bk-note{cursor:pointer}'
     +   'html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}'
     +   '#bmGrid .bk,#bmGrid .bk *{transition:none!important}'
-    +   '#bmGrid .bk{-webkit-tap-highlight-color:transparent}'
+    +   '#bmGrid .bk{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'
     +   '.act:hover,.btn:hover,.chip:hover,.tag:hover,.bk-note:hover,.btn-ico:hover,.btn-add:hover,.icon-btn:hover,.key:hover,.pick:hover{transform:none!important;box-shadow:none!important}'
     +   '.grid .bk:active{transform:none!important}'
     +   '.grid .act.open{display:inline-flex;align-items:center;justify-content:center}'
@@ -97,6 +97,7 @@ window.CLOUD = {
     +   '.fx .pick .nm{font-size:15px}'
     +   '.fx .pick .cd{font-size:11px}'
     +   '.fx .pick .cv{transform:none;font-size:10px}'
+    +   '.fx .hl-num{font-size:34px}'
     +   '.fx .hl-num{font-size:clamp(30px,8.6vw,40px)}'
     +   '.fx .watch-h{font-size:11px;margin-bottom:8px}'
     +   '.fx .watch-grid{grid-template-columns:repeat(3,1fr);gap:8px}'
@@ -118,6 +119,11 @@ window.CLOUD = {
     + '}'
     + '.search{cursor:text}'
     + '.search input{min-height:30px}'
+    /* 老内核不认 inset 简写，补一份四边定位，避免弹窗遮罩塌成 0 尺寸 */
+    + '.mask{top:0;right:0;bottom:0;left:0}'
+    + '#bmGrid.cd-dragging{touch-action:none}'
+    + '#bmGrid .bk.dragging{border-color:rgba(55,169,245,.75)!important;'
+    +   'box-shadow:0 16px 36px rgba(0,0,0,.5),0 0 0 1px rgba(55,169,245,.5) inset!important}'
     + '.fx .chip{position:relative}'
     + '.fx .chip.on{border-color:rgba(61,220,151,.72)!important;background:rgba(61,220,151,.16)!important;'
     +   'box-shadow:inset 0 0 0 1px rgba(61,220,151,.45)!important}'
@@ -338,20 +344,24 @@ window.CLOUD = {
 
     grid.addEventListener('drop', function (e) { if (dragEl) e.preventDefault(); });
 
-    grid.addEventListener('dragend', function () {
-      if (!dragEl) return;
-      dragEl.classList.remove('dragging');
-      dragEl = null;
-      dragging = false;
-      grid.classList.remove('cd-dragging');
-      lastEv = null;
-      var cards = Array.prototype.slice.call(grid.querySelectorAll('.bk'));
-      var vis = cards.map(keyOfEl);
-      var rest = loadOrder().filter(function (k) { return vis.indexOf(k) < 0; });
-      saveOrder(vis.concat(rest));
-      decorate();
-      say('排序已保存');
-    });
+    grid.addEventListener('dragend', function () { endDrag(); });
+  }
+
+  /* 桌面的结束动作，手机长按拖拽也复用它 */
+  function endDrag(){
+    var grid = document.getElementById('bmGrid');
+    if (!dragEl || !grid) { dragging = false; return; }
+    dragEl.classList.remove('dragging');
+    dragEl = null;
+    dragging = false;
+    grid.classList.remove('cd-dragging');
+    lastEv = null;
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.bk'));
+    var vis = cards.map(keyOfEl);
+    var rest = loadOrder().filter(function (k) { return vis.indexOf(k) < 0; });
+    saveOrder(vis.concat(rest));
+    decorate();
+    say('排序已保存');
   }
 
   function bindStar(){
@@ -427,43 +437,91 @@ window.CLOUD = {
     return false;
   }
 
-  /* 触屏：轻点卡片空白处即打开（滚动、长按、点按钮都不触发） */
+  /* 触屏：轻点卡片即打开；长按 0.5 秒进入拖拽排序。
+     只用 touch 事件，不依赖 PointerEvent —— 微信内置、各家手机自带浏览器都一样能用 */
+  var suppressTapUntil = 0;
   function bindTap(){
     var grid = document.getElementById('bmGrid');
     if (!grid || grid.dataset.cdTap) return;
     grid.dataset.cdTap = '1';
-    var pid = null, sx = 0, sy = 0, st = 0;
+    var st = { id: null, el: null, sx: 0, sy: 0, t0: 0, moved: false, hold: 0 };
 
-    function hit(e){
-      if (!e.target || !e.target.closest) return null;
-      if (e.target.closest('button, a, [data-act], input, textarea, select')) return null;
-      var card = e.target.closest('.bk');
-      return card ? card.dataset.id : null;
-    }
-    function far(e){
-      return Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12;
+    function card(e){
+      var t = e.target;
+      if (!t || !t.closest) return null;
+      if (t.closest('button, a, [data-act], input, textarea, select')) return null;
+      return t.closest('.bk');
     }
 
-    grid.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse') { pid = null; return; }
-      pid = hit(e); sx = e.clientX; sy = e.clientY; st = Date.now();
+    grid.addEventListener('touchstart', function (e) {
+      clearTimeout(st.hold);
+      if (e.touches.length !== 1) { st.id = null; st.el = null; return; }
+      var c = card(e);
+      if (!c) { st.id = null; st.el = null; return; }
+      var tp = e.touches[0];
+      st.id = c.dataset.id;
+      st.el = c;
+      st.sx = tp.clientX;
+      st.sy = tp.clientY;
+      st.t0 = Date.now();
+      st.moved = false;
+      st.hold = setTimeout(function () {
+        if (!st.el || st.moved || dragEl) return;
+        dragEl = st.el;
+        dragging = true;
+        grid.classList.add('cd-dragging');
+        dragEl.classList.add('dragging');
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+        try {
+          if (!sessionStorage.getItem('currency-desk.dragtip')) {
+            sessionStorage.setItem('currency-desk.dragtip', '1');
+            say('已抓起：上下拖动换位置，松手保存');
+          }
+        } catch (err) {}
+      }, 500);
     }, { passive: true });
 
-    grid.addEventListener('pointermove', function (e) {
-      if (!pid) return;
-      if (far(e)) pid = null;
-    }, { passive: true });
+    grid.addEventListener('touchmove', function (e) {
+      if (!st.id) return;
+      var tp = e.touches[0];
+      if (!st.moved && (Math.abs(tp.clientX - st.sx) > 10 || Math.abs(tp.clientY - st.sy) > 10)) {
+        st.moved = true;
+        clearTimeout(st.hold);
+      }
+      if (!dragging || !dragEl) return;
+      if (e.cancelable) e.preventDefault();
+      var under = document.elementFromPoint(tp.clientX, tp.clientY);
+      if (under) moveGhost({ target: under, clientY: tp.clientY });
+    }, { passive: false });
 
-    grid.addEventListener('pointercancel', function () { pid = null; });
-
-    grid.addEventListener('pointerup', function (e) {
-      var id = pid; pid = null;
-      if (!id || e.pointerType === 'mouse') return;
-      if (Date.now() - st > 700 || far(e)) return;
+    grid.addEventListener('touchend', function (e) {
+      clearTimeout(st.hold);
+      var id = st.id;
+      var moved = st.moved;
+      var held = Date.now() - st.t0;
+      st.id = null;
+      st.el = null;
+      if (dragging) {
+        endDrag();
+        suppressTapUntil = Date.now() + 500;
+        return;
+      }
+      if (!id || moved || held > 700) return;
+      if (Date.now() < suppressTapUntil) return;
       var b = bmById(id);
       if (!b || !b.url) return;
       openNative(b.url);
-    });
+    }, { passive: true });
+
+    grid.addEventListener('touchcancel', function () {
+      clearTimeout(st.hold);
+      st.id = null;
+      st.el = null;
+      if (dragging) {
+        endDrag();
+        suppressTapUntil = Date.now() + 500;
+      }
+    }, { passive: true });
   }
 
   function watchGrid(){
@@ -688,8 +746,8 @@ window.CLOUD = {
 
     try {
       if (COARSE && !sessionStorage.getItem('currency-desk.tapv')) {
-        sessionStorage.setItem('currency-desk.tapv', '3');
-        setTimeout(function () { say('手机端点按已优化 · v3'); }, 1200);
+        sessionStorage.setItem('currency-desk.tapv', '4');
+        setTimeout(function () { say('手机端点按与长按排序已就绪'); }, 1200);
       }
     } catch (e) {}
   }
@@ -745,7 +803,7 @@ window.CLOUD = {
   window.cdOpen = function (u) { return openNative(u); };
   window.cdSafeUrl = safeUrl;
   try { window.openUrl = function (u) { return openNative(u); }; } catch (e) {}
-  try { document.documentElement.setAttribute('data-cdv', 'v3-tap'); } catch (e) {}
+  try { document.documentElement.setAttribute('data-cdv', 'v4-touch'); } catch (e) {}
 
   async function refreshList(btn){
     if (typeof cloudPull !== 'function' || typeof renderBm !== 'function'){ say('云端未启用'); return; }
