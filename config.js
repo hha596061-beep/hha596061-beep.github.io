@@ -527,6 +527,23 @@ window.CLOUD = {
       }, true);
     }
 
+    /* 弹层打开瞬间禁止程序化聚焦（否则安卓上键盘先弹再收＝闪一下） */
+    var lastPopAt = 0;
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#pickFrom') || t.closest('#pickTo') || t.closest('.cdt-pick')) lastPopAt = Date.now();
+    }, true);
+    try {
+      var rawFocus = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function () {
+        try {
+          if (COARSE_TAP && (this.id === 'ddSearch' || this.id === 'cdCityQ') && Date.now() - lastPopAt < 900) return;
+        } catch (e) {}
+        return rawFocus.apply(this, arguments);
+      };
+    } catch (e) {}
+
     var mask = document.createElement('div');
     mask.className = 'mask';
     mask.id = 'cdPassMask';
