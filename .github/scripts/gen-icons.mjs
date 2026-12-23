@@ -17,13 +17,13 @@ const MAXB = 90000;
 const SITES = [
   ['im.qq.com', 'https://www.qq.com/favicon.ico'],
   ['weixin.qq.com', 'https://res.wx.qq.com/a/wx_fed/assets/res/NTI4MWU5.ico'],
-  ['barnsiloshop.com', 'https://icon.horse/icon/barnsiloshop.com?size=64'],
-  ['supabase.com', 'https://icon.horse/icon/supabase.com?size=64'],
+  ['barnsiloshop.com', 'https://icon.horse/icon/barnsiloshop.com?size=48'],
+  ['supabase.com', 'https://icon.horse/icon/supabase.com?size=48'],
   ['exchangerate-api.com', 'https://icon.horse/icon/www.exchangerate-api.com?size=48'],
   ['pbc.gov.cn', 'https://icon.horse/icon/www.pbc.gov.cn?size=32'],
   ['boc.cn', 'https://icon.horse/icon/www.boc.cn?size=32'],
-  ['feishu.cn', 'https://icon.horse/icon/feishu.cn?size=64'],
-  ['github.com', 'https://icon.horse/icon/github.com?size=64'],
+  ['feishu.cn', 'https://icon.horse/icon/feishu.cn?size=48'],
+  ['github.com', 'https://icon.horse/icon/github.com?size=48'],
   ['foodsaha.com', 'https://foodsaha.com/favicon.svg']
 ];
 const PRE = {};
@@ -59,7 +59,30 @@ const SEEDS = [
   ['TradingView', 'https://www.tradingview.com/', 'K 线与技术图表', '金融'],
   ['国家外汇管理局', 'https://www.safe.gov.cn/', '外汇政策与数据', '金融'],
   ['Notion', 'https://www.notion.so/', '笔记与项目', '工作'],
-  ['LinkedIn', 'https://www.linkedin.com/', '职场人脉', '工作']
+  ['LinkedIn', 'https://www.linkedin.com/', '职场人脉', '工作'],
+  ['国家政务服务平台', 'https://gjzwfw.www.gov.cn/', '办事与证照', '生活'],
+  ['中国天气网', 'https://www.weather.com.cn/', '天气预报', '生活'],
+  ['支付宝', 'https://www.alipay.com/', '支付与生活服务', '生活'],
+  ['美团', 'https://www.meituan.com/', '外卖与到店', '生活'],
+  ['拼多多', 'https://www.pinduoduo.com/', '网购', '生活'],
+  ['携程', 'https://www.ctrip.com/', '机票酒店', '生活'],
+  ['顺丰速运', 'https://www.sf-express.com/', '快递查询', '生活'],
+  ['腾讯文档', 'https://docs.qq.com/', '在线文档', '工具'],
+  ['百度网盘', 'https://pan.baidu.com/', '文件存储', '工具'],
+  ['腾讯云', 'https://cloud.tencent.com/', '云服务', '工具'],
+  ['豆包', 'https://www.doubao.com/', 'AI 助手', '工具'],
+  ['Kimi', 'https://kimi.moonshot.cn/', '长文阅读', '工具'],
+  ['东方财富', 'https://www.eastmoney.com/', '行情与资讯', '金融'],
+  ['中国货币网', 'https://www.chinamoney.com.cn/', '人民币汇率与拆借', '金融'],
+  ['上海证券交易所', 'https://www.sse.com.cn/', '上交所公告', '金融'],
+  ['新浪财经', 'https://finance.sina.com.cn/', '财经新闻', '金融'],
+  ['澎湃新闻', 'https://www.thepaper.cn/', '时政深度', '资讯'],
+  ['36氪', 'https://36kr.com/', '商业科技', '资讯'],
+  ['少数派', 'https://sspai.com/', '效率工具', '资讯'],
+  ['中国大学MOOC', 'https://www.icourse163.org/', '公开课', '学习'],
+  ['菜鸟教程', 'https://www.runoob.com/', '编程入门', '学习'],
+  ['钉钉', 'https://www.dingtalk.com/', '考勤与审批', '工作'],
+  ['语雀', 'https://www.yuque.com/', '知识库', '工作']
 ];
 const SEED_HOSTS = SEEDS.map((x) => normHost(x[1]));
 
@@ -104,7 +127,7 @@ function kind(b) {
   return null;
 }
 
-/* 保留上一版已抓到的图标，避免某次网络抖动导致数量骤减 */
+/* 保留上一版已抓到的图标，避免某次网络抖动导致数量骤减（过大的丢掉重抓，控制体积） */
 const map = {};
 if (fs.existsSync('icons-data.js')) {
   const old = fs.readFileSync('icons-data.js', 'utf8').split(NL);
@@ -117,6 +140,7 @@ if (fs.existsSync('icons-data.js')) {
     let v = seg.slice(p + 4).trim();
     if (v.slice(-2) === Q + ',') v = v.slice(0, -2);
     else if (v.slice(-1) === Q) v = v.slice(0, -1);
+    if (v.length > 17000) continue;
     if (k && v.indexOf('data:') === 0 && !map[k]) map[k] = v;
   }
   console.log('carry over', Object.keys(map).length);
@@ -130,16 +154,17 @@ for (const host of list) {
   if (map[host]) continue;
   const cands = [];
   if (PRE[host]) cands.push(PRE[host]);
+  cands.push('https://icon.horse/icon/' + host + '?size=48');
+  cands.push('https://' + host + '/favicon.ico');
   cands.push('https://' + host + '/apple-touch-icon.png');
   cands.push('https://' + host + '/favicon.png');
-  cands.push('https://' + host + '/favicon.ico');
-  cands.push('https://icon.horse/icon/' + host + '?size=64');
   cands.push('https://www.' + host + '/favicon.ico');
   let hit = '';
   for (const u of cands) {
     const b = await grab(u);
     const m = b ? kind(b) : null;
     if (!b || !m) continue;
+    if (b.length > 12000) continue;
     map[host] = 'data:' + m + ';base64,' + b.toString('base64');
     console.log('OK', host, m, b.length, u);
     hit = u;
