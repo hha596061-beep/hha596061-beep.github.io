@@ -1,5 +1,27 @@
 /* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */
-(function(){try{if(document.getElementById('cdpDeadFix'))return;var s=document.createElement('style');s.id='cdpDeadFix';s.textContent='.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}@media (min-width:1081px){.col-left{overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px}.col-left>.brand,.col-left>.fx{flex:none!important}.col-left>.calc{flex:1 1 auto!important;min-height:400px!important}}';document.head.appendChild(s);}catch(e){}})();
+(function(){try{if(document.getElementById('cdpDeadFix'))return;var s=document.createElement('style');s.id='cdpDeadFix';s.textContent='.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}@media (min-width:1081px){.col-left{overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px}.col-left>.brand,.col-left>.fx{flex:none!important}.col-left>.calc{flex:1 1 auto!important;min-height:0!important}.col-left.fx-open>.calc{min-height:400px!important}}@media (min-width:1081px) and (max-height:980px){.col-left .card.fx .watch-grid{grid-auto-rows:32px!important}.col-left .card.fx .watch-grid .chip{padding-top:2px!important;padding-bottom:2px!important}.col-left .card.fx .rows{gap:6px!important}.col-left .card.fx .rows .row{padding-top:5px!important;padding-bottom:5px!important}.col-left .card.fx .headline{padding-top:2px!important;padding-bottom:2px!important}}';document.head.appendChild(s);}catch(e){}})();
+(function(){try{
+  function el(i){ return document.getElementById(i); }
+  function sync(){
+    var L = document.querySelector('.col-left'), X = el('cdpFxx');
+    if (!L || !X) return false;
+    var on = X.classList.contains('open');
+    if (on !== L.classList.contains('fx-open')) L.classList.toggle('fx-open', on);
+    return true;
+  }
+  var ob = null;
+  function hook(){
+    var X = el('cdpFxx');
+    if (!X) return false;
+    if (ob) return true;
+    try { ob = new MutationObserver(function(){ sync(); }); ob.observe(X, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    sync();
+    return true;
+  }
+  var waits = [0, 250, 600, 1200, 2400, 4000];
+  for (var i = 0; i < waits.length; i++) setTimeout(function(){ if (!hook()) sync(); }, waits[i]);
+  document.addEventListener('click', function(){ setTimeout(sync, 40); setTimeout(sync, 240); setTimeout(sync, 600); }, true);
+}catch(e){}})();
 /* 失效自检纠偏：https 页面无法探测 http 站点（混合内容拦截），这类误报一律不标记 */
 (function () {
   var KD = 'currency-desk.dead.v1';
