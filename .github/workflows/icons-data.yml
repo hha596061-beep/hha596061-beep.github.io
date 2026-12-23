@@ -3,9 +3,15 @@ on:
   push:
     paths:
       - .github/workflows/icons-data.yml
+      - .github/scripts/gen-icons.mjs
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 permissions:
   contents: write
+concurrency:
+  group: icons-data
+  cancel-in-progress: true
 jobs:
   gen:
     runs-on: ubuntu-latest
@@ -24,6 +30,6 @@ jobs:
           if git diff --cached --quiet; then
             echo no-change
           else
-            git commit -m 'icons: 站点官方图标内置，真图标改用官方源'
+            git commit -m 'icons: 站点官方图标内置（自动同步收藏清单）'
             git push
           fi
