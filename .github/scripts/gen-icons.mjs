@@ -1,5 +1,5 @@
 /* 生成 icons-data.js（站点官方图标，data URI 内联，离线可用）
-   并把 plus.js 的真图标逻辑换成「内置官方图标 → 站点自身 favicon → 首字母兜底」。
+   并把 plus.js 的真图标逻辑换成「彩色官方图标 → 站点自身 favicon → 彩色首字块」。
    由 GitHub Actions 运行：.github/workflows/icons-data.yml（每天自动跑一次）
    站点清单自动来自 Supabase bookmarks 表，因此以后新增网址无需手工维护。
    说明：本文件不含正则与反斜杠转义，字符串操作一律用 indexOf / split / slice。 */
@@ -132,7 +132,7 @@ const NEW_CSS = '    + ' + Q + '.fav .cdp-fi{position:absolute;left:0;top:0;widt
   + '    + ' + Q + '.fav .cdp-fi.ok{opacity:1}' + Q + NL
   + '    + ' + Q + '.fav.has-ico{color:transparent!important}' + Q;
 
-const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自身 favicon → 首字母兜底 ---------- */
+const NEW_BLOCK = `  /* ---------- 真图标：彩色官方图标 → 站点自身 favicon → 彩色首字块 ---------- */
   var ICO = null;
   function iconOn() { return lsg(K.icon, '1') === '1'; }
   function hostFix(h) {
@@ -166,6 +166,26 @@ const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自�
     document.head.appendChild(s);
     setTimeout(fin, 2000);
   }
+  function hasColor(im) {
+    try {
+      var w = 24, h = 24, cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d');
+      cx.clearRect(0, 0, w, h);
+      cx.drawImage(im, 0, 0, w, h);
+      var d = cx.getImageData(0, 0, w, h).data;
+      var col = 0, tot = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 40) continue;
+        tot++;
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (mx > 10 && (mx - mn) / mx > 0.22) col++;
+      }
+      if (!tot) return false;
+      return (col / tot) >= 0.08;
+    } catch (e) { return true; }
+  }
   function decorateIcons() {
     if (!iconOn()) return;
     if (!ICO && window.CDP_ICONS) ICO = window.CDP_ICONS;
@@ -186,7 +206,12 @@ const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自�
       img.setAttribute('data-i', '0');
       (function (im, ch) {
         var guard = setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); if (fav) fav.classList.remove('has-ico'); }, 4500);
-        im.addEventListener('load', function () { clearTimeout(guard); im.classList.add('ok'); if (fav) fav.classList.add('has-ico'); });
+        im.addEventListener('load', function () {
+          clearTimeout(guard);
+          if (!hasColor(im)) { if (im.parentNode) im.parentNode.removeChild(im); if (fav) fav.classList.remove('has-ico'); return; }
+          im.classList.add('ok');
+          if (fav) fav.classList.add('has-ico');
+        });
         im.addEventListener('error', function () {
           var n = Number(im.getAttribute('data-i')) + 1;
           if (n < ch.length) { im.setAttribute('data-i', String(n)); im.src = ch[n]; }
@@ -199,7 +224,7 @@ const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自�
   }
 
 `;
-const B_START = '  /* ---------- 真图标 ---------- */';
+const B_START = '  /* ---------- 真图标';
 const B_END = '  function toggleIcons() {';
 
 let s = fs.readFileSync('plus.js', 'utf8');
@@ -209,12 +234,11 @@ if (s.indexOf(OLD_CSS) < 0) {
 } else {
   s = s.replace(OLD_CSS, NEW_CSS);
 }
-if (s.indexOf('icons-data.js') < 0) {
-  const i = s.indexOf(B_START), j = s.indexOf(B_END);
-  if (i < 0 || j < 0 || j < i) throw new Error('block anchor missing');
-  s = s.slice(0, i) + NEW_BLOCK + s.slice(j);
-}
+const i = s.indexOf(B_START), j = s.indexOf(B_END);
+if (i < 0 || j < 0 || j < i) throw new Error('block anchor missing');
+s = s.slice(0, i) + NEW_BLOCK + s.slice(j);
 if (s.indexOf('plus-1b') >= 0) s = s.split('plus-1b').join('plus-1c');
+if (s.indexOf('plus-1c') >= 0) s = s.split('plus-1c').join('plus-1d');
 if (s.indexOf('icons-data.js') < 0) throw new Error('patch failed');
 if (s.indexOf('duckduckgo') >= 0) throw new Error('old icon source still present');
 fs.writeFileSync('plus.js', s, 'utf8');
