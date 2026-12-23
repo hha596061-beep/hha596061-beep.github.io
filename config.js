@@ -111,7 +111,13 @@ window.CLOUD = {
     +   'body .dd-item .r{font-size:11.5px}'
     +   'body .dd-search{padding:10px}'
     +   'body .dd-search input{font-size:16px;padding:9px 11px}'
+    +   '.search{height:40px;min-width:0;flex:1 1 auto;padding:0 12px}'
+    +   '.search input{font-size:16px;line-height:38px;height:38px}'
+    +   '.bm-head{flex-wrap:wrap;gap:8px}'
+    +   '.bm-head .search{order:5;width:100%;flex:1 0 100%;margin-left:0}'
     + '}'
+    + '.search{cursor:text}'
+    + '.search input{min-height:30px}'
     + '.fx .chip{position:relative}'
     + '.fx .chip.on{border-color:rgba(61,220,151,.72)!important;background:rgba(61,220,151,.16)!important;'
     +   'box-shadow:inset 0 0 0 1px rgba(61,220,151,.45)!important}'
@@ -662,6 +668,18 @@ window.CLOUD = {
         };
       }
     } catch (e) {}
+
+    /* 手机上点搜索框的图标或空白处也能聚焦，不必瞄准那一行细输入框 */
+    (function () {
+      var box = document.querySelector('.bm-head .search');
+      var inp = document.getElementById('bmSearch');
+      if (!box || !inp) return;
+      box.addEventListener('click', function (e) {
+        if (e.target === inp) return;
+        e.preventDefault();
+        try { inp.focus(); } catch (err) {}
+      });
+    })();
 
     bindKeys();
     watchGrid();
