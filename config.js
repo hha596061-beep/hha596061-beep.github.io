@@ -32,9 +32,11 @@ window.CLOUD = {
     if (!b || !b.url) return;
     var btn = card.querySelector('.act.open');
     if (!btn || btn.tagName === 'A') return;
+    var href = safeUrl(b.url);
+    if (!href) return;
     var a = document.createElement('a');
     a.className = btn.className;
-    a.href = (typeof normUrl === 'function') ? normUrl(b.url) : b.url;
+    a.href = href;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.draggable = false;
@@ -75,6 +77,12 @@ window.CLOUD = {
     +   '.act.open{height:34px;padding:0 13px;font-size:11px}'
     +   '.act.star,.act.del{-webkit-touch-callout:none}'
     +   '.bk-note{cursor:pointer}'
+    +   'html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}'
+    +   '#bmGrid .bk,#bmGrid .bk *{transition:none!important}'
+    +   '#bmGrid .bk{-webkit-tap-highlight-color:transparent}'
+    +   '.act:hover,.btn:hover,.chip:hover,.tag:hover,.bk-note:hover,.btn-ico:hover,.btn-add:hover,.icon-btn:hover,.key:hover,.pick:hover{transform:none!important;box-shadow:none!important}'
+    +   '.grid .bk:active{transform:none!important}'
+    +   '.grid .act.open{display:inline-flex;align-items:center;justify-content:center}'
     + '}';
 
   var pending = null;
@@ -347,11 +355,81 @@ window.CLOUD = {
     }, true);
   }
 
+  /* ---------- 打开网址：WebView / 安卓全兼容 ---------- */
+  var SAME_TAB = /MicroMessenger|;\s*wv\)|Doubao|aweme|BytedanceWebview|FBAN|Instagram|baiduboxapp/i
+    .test(navigator.userAgent || '');
+
+  function safeUrl(u){
+    var s = String(u == null ? '' : u).trim();
+    if (!s) return '';
+    s = s.split(/\s+/)[0];
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+    try {
+      var o = new URL(s);
+      if (o.protocol !== 'http:' && o.protocol !== 'https:') return '';
+      return o.href;
+    } catch (e) { return ''; }
+  }
+
+  function openNative(u){
+    var url = safeUrl(u);
+    if (!url) { say('这条网址格式不对，编辑一下再打开'); return false; }
+    if (SAME_TAB) {
+      try { location.assign(url); return true; } catch (e) {}
+    }
+    var w = null;
+    try { w = window.open(url, '_blank'); } catch (e) {}
+    if (w) { try { w.opener = null; } catch (e) {} return true; }
+    try { location.assign(url); return true; } catch (e) {}
+    say('打开被拦截了，可长按复制链接');
+    return false;
+  }
+
+  /* 触屏：轻点卡片空白处即打开（滚动、长按、点按钮都不触发） */
+  function bindTap(){
+    var grid = document.getElementById('bmGrid');
+    if (!grid || grid.dataset.cdTap) return;
+    grid.dataset.cdTap = '1';
+    var pid = null, sx = 0, sy = 0, st = 0;
+
+    function hit(e){
+      if (!e.target || !e.target.closest) return null;
+      if (e.target.closest('button, a, [data-act], input, textarea, select')) return null;
+      var card = e.target.closest('.bk');
+      return card ? card.dataset.id : null;
+    }
+    function far(e){
+      return Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12;
+    }
+
+    grid.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') { pid = null; return; }
+      pid = hit(e); sx = e.clientX; sy = e.clientY; st = Date.now();
+    }, { passive: true });
+
+    grid.addEventListener('pointermove', function (e) {
+      if (!pid) return;
+      if (far(e)) pid = null;
+    }, { passive: true });
+
+    grid.addEventListener('pointercancel', function () { pid = null; });
+
+    grid.addEventListener('pointerup', function (e) {
+      var id = pid; pid = null;
+      if (!id || e.pointerType === 'mouse') return;
+      if (Date.now() - st > 700 || far(e)) return;
+      var b = bmById(id);
+      if (!b || !b.url) return;
+      openNative(b.url);
+    });
+  }
+
   function watchGrid(){
     var grid = document.getElementById('bmGrid');
     if (!grid) return;
     enableDrag();
     bindStar();
+    bindTap();
     new MutationObserver(function () { schedule(); }).observe(grid, { childList: true });
     decorate();
     setTimeout(decorate, 600);
@@ -459,6 +537,13 @@ window.CLOUD = {
     bindKeys();
     watchGrid();
     loadCloudSet();
+
+    try {
+      if (COARSE && !sessionStorage.getItem('currency-desk.tapv')) {
+        sessionStorage.setItem('currency-desk.tapv', '3');
+        setTimeout(function () { say('手机端点按已优化 · v3'); }, 1200);
+      }
+    } catch (e) {}
   }
 
   function watchModal(){
@@ -509,6 +594,10 @@ window.CLOUD = {
 
   window.cdAskPass = askPass;
   window.cdIsCloud = isCloudBm;
+  window.cdOpen = function (u) { return openNative(u); };
+  window.cdSafeUrl = safeUrl;
+  try { window.openUrl = function (u) { return openNative(u); }; } catch (e) {}
+  try { document.documentElement.setAttribute('data-cdv', 'v3-tap'); } catch (e) {}
 
   async function refreshList(btn){
     if (typeof cloudPull !== 'function' || typeof renderBm !== 'function'){ say('云端未启用'); return; }
