@@ -1,23 +1,56 @@
 /* 生成 icons-data.js（站点官方图标，data URI 内联，离线可用）
    并把 plus.js 的真图标逻辑换成「内置官方图标 → 站点自身 favicon → 首字母兜底」。
-   由 GitHub Actions 运行：.github/workflows/icons-data.yml
+   由 GitHub Actions 运行：.github/workflows/icons-data.yml（每天自动跑一次）
+   站点清单自动来自 Supabase bookmarks 表，因此以后新增网址无需手工维护。
    说明：本文件不含正则与反斜杠转义，字符串操作一律用 indexOf / split / slice。 */
 import fs from 'fs';
 
 const Q = String.fromCharCode(39);
+const NL = String.fromCharCode(10);
+const BS = String.fromCharCode(92);
+const SB = 'https://ojjianlwndmuwxkpxxmb.supabase.co';
+const SBKEY = 'sb_publishable_p8LCDf3nh3PM00aBBX83Cw_tN-sSgRo';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const MAXB = 90000;
+
+/* 已知站点的人工最优图标源（其余站点走通用探测） */
 const SITES = [
   ['im.qq.com', 'https://www.qq.com/favicon.ico'],
   ['weixin.qq.com', 'https://res.wx.qq.com/a/wx_fed/assets/res/NTI4MWU5.ico'],
   ['barnsiloshop.com', 'https://icon.horse/icon/barnsiloshop.com?size=64'],
   ['supabase.com', 'https://icon.horse/icon/supabase.com?size=64'],
-  ['www.exchangerate-api.com', 'https://icon.horse/icon/www.exchangerate-api.com?size=48'],
-  ['www.pbc.gov.cn', 'https://icon.horse/icon/www.pbc.gov.cn?size=32'],
-  ['www.boc.cn', 'https://icon.horse/icon/www.boc.cn?size=32'],
-  ['www.feishu.cn', 'https://icon.horse/icon/feishu.cn?size=64'],
+  ['exchangerate-api.com', 'https://icon.horse/icon/www.exchangerate-api.com?size=48'],
+  ['pbc.gov.cn', 'https://icon.horse/icon/www.pbc.gov.cn?size=32'],
+  ['boc.cn', 'https://icon.horse/icon/www.boc.cn?size=32'],
+  ['feishu.cn', 'https://icon.horse/icon/feishu.cn?size=64'],
   ['github.com', 'https://icon.horse/icon/github.com?size=64'],
   ['foodsaha.com', 'https://foodsaha.com/favicon.svg']
 ];
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const PRE = {};
+for (const it of SITES) PRE[it[0]] = it[1];
+
+function normHost(u) {
+  let s = String(u == null ? '' : u).trim().toLowerCase();
+  if (!s) return '';
+  const p = s.indexOf('://');
+  if (p >= 0) s = s.slice(p + 3);
+  const sp = s.indexOf(' ');
+  if (sp >= 0) s = s.slice(0, sp);
+  s = s.split('/')[0].split('?')[0].split('#')[0].split(':')[0];
+  if (s.indexOf('www.') === 0) s = s.slice(4);
+  if (s.charAt(s.length - 1) === '.') s = s.slice(0, -1);
+  return s;
+}
+
+async function cloudHosts() {
+  try {
+    const r = await fetch(SB + '/rest/v1/bookmarks?select=url', { headers: { apikey: SBKEY, authorization: 'Bearer ' + SBKEY, accept: 'application/json' } });
+    if (!r.ok) { console.log('cloud http', r.status); return []; }
+    const arr = await r.json();
+    const out = arr.map((x) => normHost(x && x.url)).filter((h) => h && h.indexOf('.') > 0);
+    return [...new Set(out)];
+  } catch (e) { console.log('cloud ERR', String(e && e.message ? e.message : e)); return []; }
+}
 
 async function grab(url) {
   const c = new AbortController();
@@ -26,43 +59,71 @@ async function grab(url) {
     const r = await fetch(url, { signal: c.signal, headers: { 'user-agent': UA, accept: '*/*' } });
     if (!r.ok) return null;
     const b = Buffer.from(await r.arrayBuffer());
-    return b.length > 90 ? b : null;
+    if (b.length < 90 || b.length > MAXB) return null;
+    return b;
   } catch (e) { return null; } finally { clearTimeout(tm); }
 }
 function kind(b) {
-  if (b.slice(0, 300).toString().includes('<svg')) return 'image/svg+xml';
+  if (b.slice(0, 400).toString().includes('<svg')) return 'image/svg+xml';
   if (b.slice(1, 4).toString() === 'PNG') return 'image/png';
   if (b.slice(0, 4).toString() === 'GIF8') return 'image/gif';
   return null;
 }
 
+/* 保留上一版已抓到的图标，避免某次网络抖动导致数量骤减 */
 const map = {};
-for (const item of SITES) {
-  const host = item[0];
-  let done = false;
-  const alt = 'https://' + host.split('www.').join('') + '/favicon.ico';
-  for (const u of [item[1], alt]) {
+if (fs.existsSync('icons-data.js')) {
+  const old = fs.readFileSync('icons-data.js', 'utf8').split(NL);
+  for (const line of old) {
+    const seg = line.trim();
+    if (seg.charAt(0) !== Q) continue;
+    const p = seg.indexOf(Q + ': ' + Q);
+    if (p < 2) continue;
+    const k = seg.slice(1, p);
+    let v = seg.slice(p + 4).trim();
+    if (v.slice(-2) === Q + ',') v = v.slice(0, -2);
+    else if (v.slice(-1) === Q) v = v.slice(0, -1);
+    if (k && v.indexOf('data:') === 0 && !map[k]) map[k] = v;
+  }
+  console.log('carry over', Object.keys(map).length);
+}
+
+const hosts = await cloudHosts();
+console.log('cloud hosts', hosts.length, hosts.join(','));
+const list = [...new Set([...hosts, ...Object.keys(PRE), ...Object.keys(map)])];
+
+for (const host of list) {
+  if (map[host]) continue;
+  const cands = [];
+  if (PRE[host]) cands.push(PRE[host]);
+  cands.push('https://' + host + '/apple-touch-icon.png');
+  cands.push('https://' + host + '/favicon.png');
+  cands.push('https://' + host + '/favicon.ico');
+  cands.push('https://icon.horse/icon/' + host + '?size=64');
+  cands.push('https://www.' + host + '/favicon.ico');
+  let hit = '';
+  for (const u of cands) {
     const b = await grab(u);
     const m = b ? kind(b) : null;
     if (!b || !m) continue;
     map[host] = 'data:' + m + ';base64,' + b.toString('base64');
     console.log('OK', host, m, b.length, u);
-    done = true;
+    hit = u;
     break;
   }
-  if (!done) console.log('MISS', host);
+  if (!hit) console.log('MISS', host);
 }
-const hosts = Object.keys(map);
-if (hosts.length < 5) throw new Error('too few icons: ' + hosts.length);
-const body = hosts.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',\n');
-const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 生成） */\nwindow.CDP_ICONS = {\n' + body + '\n};\n';
+const keys = Object.keys(map);
+if (keys.length < 5) throw new Error('too few icons: ' + keys.length);
+const body = keys.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',' + NL);
+const dataJs = '/* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */' + NL + 'window.CDP_ICONS = {' + NL + body + NL + '};' + NL;
 fs.writeFileSync('icons-data.js', dataJs, 'utf8');
-console.log('icons-data.js bytes', Buffer.byteLength(dataJs), 'hosts', hosts.length);
+console.log('icons-data.js bytes', Buffer.byteLength(dataJs), 'hosts', keys.length);
 
 /* ---------- plus.js 补丁 ---------- */
 const OLD_CSS = '    + ' + Q + '.fav .cdp-fi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff}' + Q;
-const NEW_CSS = '    + ' + Q + '.fav .cdp-fi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#f5f9ff;padding:2px;opacity:0;transition:opacity .16s}' + Q + '\n'
-  + '    + ' + Q + '.fav .cdp-fi.ok{opacity:1}' + Q + '\n'
+const NEW_CSS = '    + ' + Q + '.fav .cdp-fi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#f5f9ff;padding:2px;opacity:0;transition:opacity .16s}' + Q + NL
+  + '    + ' + Q + '.fav .cdp-fi.ok{opacity:1}' + Q + NL
   + '    + ' + Q + '.fav.has-ico{color:transparent!important}' + Q;
 
 const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自身 favicon → 首字母兜底 ---------- */
@@ -110,7 +171,7 @@ const NEW_BLOCK = `  /* ---------- 真图标：内置官方图标 → 站点自�
       var fav = c.querySelector('.fav'), he = c.querySelector('.host');
       if (!fav || !he) continue;
       var host = hostFix(he.firstChild ? String(he.firstChild.textContent) : he.textContent);
-      if (!(fav.textContent || '').trim()) fav.textContent = (host || '\\u00b7').charAt(0).toUpperCase();
+      if (!(fav.textContent || '').trim()) fav.textContent = (host || '${BS}u00b7').charAt(0).toUpperCase();
       var chain = iconChain(host);
       if (!chain.length) continue;
       var img = document.createElement('img');
@@ -136,12 +197,18 @@ const B_START = '  /* ---------- 真图标 ---------- */';
 const B_END = '  function toggleIcons() {';
 
 let s = fs.readFileSync('plus.js', 'utf8');
-if (s.indexOf(OLD_CSS) < 0) throw new Error('css anchor missing');
-s = s.replace(OLD_CSS, NEW_CSS);
-const i = s.indexOf(B_START), j = s.indexOf(B_END);
-if (i < 0 || j < 0 || j < i) throw new Error('block anchor missing');
-s = s.slice(0, i) + NEW_BLOCK + s.slice(j);
-s = s.replace('plus-1b', 'plus-1c');
+if (s.indexOf(OLD_CSS) < 0) {
+  if (s.indexOf('.fav .cdp-fi.ok{opacity:1}') >= 0) { console.log('css already patched, skip'); }
+  else throw new Error('css anchor missing');
+} else {
+  s = s.replace(OLD_CSS, NEW_CSS);
+}
+if (s.indexOf('icons-data.js') < 0) {
+  const i = s.indexOf(B_START), j = s.indexOf(B_END);
+  if (i < 0 || j < 0 || j < i) throw new Error('block anchor missing');
+  s = s.slice(0, i) + NEW_BLOCK + s.slice(j);
+}
+if (s.indexOf('plus-1b') >= 0) s = s.split('plus-1b').join('plus-1c');
 if (s.indexOf('icons-data.js') < 0) throw new Error('patch failed');
 if (s.indexOf('duckduckgo') >= 0) throw new Error('old icon source still present');
 fs.writeFileSync('plus.js', s, 'utf8');
