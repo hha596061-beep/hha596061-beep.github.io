@@ -111,7 +111,14 @@ window.CLOUD = {
     +   'body .dd-item .r{font-size:11.5px}'
     +   'body .dd-search{padding:10px}'
     +   'body .dd-search input{font-size:16px;padding:9px 11px}'
-    + '}';
+    + '}'
+    + '.fx .chip{position:relative}'
+    + '.fx .chip.on{border-color:rgba(61,220,151,.72)!important;background:rgba(61,220,151,.16)!important;'
+    +   'box-shadow:inset 0 0 0 1px rgba(61,220,151,.45)!important}'
+    + '.fx .chip.on b{color:#8ef0c4!important}'
+    + '.fx .chip.on span{color:#f2fffb!important}'
+    + '.fx .chip.on::after{content:"";position:absolute;top:7px;right:8px;width:5px;height:5px;border-radius:50%;'
+    +   'background:#3ddc97;box-shadow:0 0 7px rgba(61,220,151,.9)}';
 
   var pending = null;
   var forceLocal = false;
@@ -484,6 +491,25 @@ window.CLOUD = {
     return true;
   }
 
+  /* 常看货币：把当前正在换算的那个币种标出来 */
+  function markChips(){
+    var g = document.getElementById('watchGrid');
+    if (!g) return;
+    var cur = '';
+    try { if (typeof fx !== 'undefined' && fx) cur = fx.from || ''; } catch (e) {}
+    var cs = g.querySelectorAll('.chip');
+    for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('on', !!cur && cs[i].dataset.code === cur);
+  }
+
+  function watchChips(){
+    var g = document.getElementById('watchGrid');
+    if (!g || g.dataset.cdOn) return;
+    g.dataset.cdOn = '1';
+    try { new MutationObserver(function () { markChips(); }).observe(g, { childList: true }); } catch (e) {}
+    g.addEventListener('click', function () { setTimeout(markChips, 0); }, true);
+    markChips();
+  }
+
   function buildUI(){
     var st = document.createElement('style');
     st.textContent = CSS;
@@ -619,6 +645,7 @@ window.CLOUD = {
 
     bindKeys();
     watchGrid();
+    watchChips();
     loadCloudSet();
 
     try {
