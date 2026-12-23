@@ -792,6 +792,19 @@ window.CLOUD = {
 
     window.fetch = async function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || '';
+
+      /* 旧域名 api.frankfurter.app 会 302 到 .dev 并丢掉 CORS 头，这里直接改写 */
+      if (typeof input === 'string' && input.indexOf('api.frankfurter.app') >= 0){
+        url = input.replace('api.frankfurter.app/latest?from=', 'api.frankfurter.dev/v1/latest?base=')
+                   .replace('api.frankfurter.app/latest?to=', 'api.frankfurter.dev/v1/latest?symbols=');
+        input = url;
+      }
+      /* 汇率主源国内偶尔卡住：给个上限，超时立刻转备源 */
+      if (/open\.er-api\.com/.test(url) && init && !init.signal &&
+          typeof AbortSignal !== 'undefined' && AbortSignal.timeout){
+        try { init = Object.assign({}, init, { signal: AbortSignal.timeout(8000) }); } catch (e) {}
+      }
+
       if (url.indexOf(base) !== 0) return rawFetch(input, init);
 
       var m = ((init && init.method) || 'GET').toUpperCase();
