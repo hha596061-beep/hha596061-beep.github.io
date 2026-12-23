@@ -1,0 +1,29 @@
+name: icons-data
+on:
+  push:
+    paths:
+      - .github/workflows/icons-data.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: generate icons data and patch plus.js
+        run: node .github/scripts/gen-icons.mjs
+      - name: commit
+        run: |
+          git config user.name icons-bot
+          git config user.email icons-bot@users.noreply.github.com
+          git add icons-data.js plus.js
+          if git diff --cached --quiet; then
+            echo no-change
+          else
+            git commit -m 'icons: 站点官方图标内置，真图标改用官方源'
+            git push
+          fi
