@@ -88,11 +88,9 @@
     AUD: ['澳大利亚', [
       ['堪培拉', 'Australia/Sydney'], ['悉尼', 'Australia/Sydney'], ['墨尔本', 'Australia/Melbourne'],
       ['布里斯班', 'Australia/Brisbane'], ['黄金海岸', 'Australia/Brisbane'],
-      ['阿德莱德', 'Australia/Adelaide'], ['达尔文', 'Australia/Darwin'],
-      ['珀斯', 'Australia/Perth'], ['霍巴特', 'Australia/Hobart']]],
-    NZD: ['新西兰', [
-      ['惠灵顿', 'Pacific/Auckland'], ['奥克兰', 'Pacific/Auckland'],
-      ['基督城', 'Pacific/Auckland'], ['查塔姆群岛', 'Pacific/Chatham']]],
+      ['阿德莱德', 'Australia/Adelaide'], ['珀斯', 'Australia/Perth'], ['达尔文', 'Australia/Darwin'],
+      ['霍巴特', 'Australia/Hobart']]],
+    NZD: ['新西兰', [['惠灵顿', 'Pacific/Auckland'], ['奥克兰', 'Pacific/Auckland']]],
     FJD: ['斐济', [['苏瓦', 'Pacific/Fiji']]],
     CAD: ['加拿大', [
       ['渥太华', 'America/Toronto'], ['多伦多', 'America/Toronto'], ['蒙特利尔', 'America/Toronto'],
@@ -159,7 +157,22 @@
     + '.cdt-o span{overflow:hidden;text-overflow:ellipsis;min-width:0}'
     + '.cdt-o i{font-style:normal;font-size:9.5px;color:#67748c;font-variant-numeric:tabular-nums}'
     + '.cdt-o.cur i{color:#5fbf95}'
-    + '.cdt-empty{font-size:11px;color:#67748c;text-align:center;padding:8px 6px;flex:none}';
+    + '.cdt-empty{font-size:11px;color:#67748c;text-align:center;padding:8px 6px;flex:none}'
+    + '@media (max-width:700px){'
+    +   '#cdTimes{gap:9px;row-gap:7px;margin-top:10px;padding-top:10px;min-height:34px}'
+    +   '.cdt-i{gap:6px}'
+    +   '.cdt-y{font-size:12px}'
+    +   '.cdt-pick{font-size:11.5px;padding:3px 9px 3px 10px;line-height:19px;border-radius:8px;max-width:118px;min-height:28px}'
+    +   '.cdt-t{font-size:17px;letter-spacing:.02em}'
+    +   '.cdt-w{font-size:11px}'
+    +   '.cdt-d{font-size:10px;line-height:16px;padding:0 5px;border-radius:6px}'
+    +   '.cdt-sep{height:16px}'
+    +   '.fx .watch{padding-top:12px}'
+    +   '.fx .watch-h{font-size:11.5px;margin-bottom:8px}'
+    +   '.fx .watch-h em{font-size:11px;letter-spacing:.08em}'
+    +   '.fx .chip b{font-size:11.5px}'
+    +   '.fx .chip span{font-size:15px}'
+    + '}';
 
   var box = null;
   var sig = '';
