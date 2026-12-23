@@ -261,7 +261,7 @@ window.CLOUD = {
     grid.dataset.cdDrag = '1';
 
     grid.addEventListener('mousedown', function (e) {
-      downOnBtn = !!(e.target && e.target.closest && e.target.closest('button'));
+      downOnBtn = !!(e.target && e.target.closest && e.target.closest('button, a'));
     });
 
     grid.addEventListener('dragstart', function (e) {
