@@ -79,9 +79,11 @@ window.CLOUD = {
     loadOrder().forEach(function (k, i) { idx[k] = i; });
     var sorted = cards.slice().sort(function (a, b) {
       var ka = keyOfEl(a), kb = keyOfEl(b);
-      var ia = idx[ka] === undefined ? 1e9 : idx[ka];
-      var ib = idx[kb] === undefined ? 1e9 : idx[kb];
-      if (ia !== ib) return ia - ib;
+      var ua = idx[ka] === undefined, ub = idx[kb] === undefined;
+      if (ua && ub) return cards.indexOf(a) - cards.indexOf(b);
+      if (ua) return -1;
+      if (ub) return 1;
+      if (idx[ka] !== idx[kb]) return idx[ka] - idx[kb];
       return cards.indexOf(a) - cards.indexOf(b);
     });
     if (cards.map(keyOfEl).join('\u0001') === sorted.map(keyOfEl).join('\u0001')) return;
