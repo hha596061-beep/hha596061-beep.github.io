@@ -1,6 +1,7 @@
 /* 生成 icons-data.js（站点官方图标，data URI 内联，离线可用）
    并把 plus.js 的真图标逻辑换成「彩色官方图标 → 站点自身 favicon → 彩色首字块」。
-   另附带：失效自检的混合内容纠偏（https 页面无法探测 http 站点，不得误标打不开）。
+   另附带：失效自检的混合内容纠偏（https 页面无法探测 http 站点，不得误标打不开）；
+   以及桌面端左栅内容过长时可滚动（汇率工具展开后计算器仍可用）。
    由 GitHub Actions 运行：.github/workflows/icons-data.yml（每天自动跑一次）
    说明：本文件不含正则与反斜杠转义，字符串操作一律用 indexOf / split / slice。 */
 import fs from 'fs';
@@ -120,7 +121,7 @@ for (const k of Object.keys(map)) {
 const keys = Object.keys(map);
 if (keys.length < 5) throw new Error('too few icons: ' + keys.length);
 const body = keys.map((k) => '  ' + Q + k + Q + ': ' + Q + map[k] + Q).join(',' + NL);
-const FIXCSS = '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}';
+const FIXCSS = '.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}@media (min-width:1081px){.col-left{overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px}.col-left>.brand,.col-left>.fx{flex:none!important}.col-left>.calc{flex:1 1 auto!important;min-height:400px!important}}';
 const FIX = '(function(){try{if(document.getElementById(' + Q + 'cdpDeadFix' + Q + '))return;var s=document.createElement(' + Q + 'style' + Q + ');s.id=' + Q + 'cdpDeadFix' + Q + ';s.textContent=' + Q + FIXCSS + Q + ';document.head.appendChild(s);}catch(e){}})();' + NL;
 const DEADFIX = `/* 失效自检纠偏：https 页面无法探测 http 站点（混合内容拦截），这类误报一律不标记 */
 (function () {
