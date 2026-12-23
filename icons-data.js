@@ -1,5 +1,5 @@
 /* 内置站点官方图标（data URI 内联，离线可用；由 .github/scripts/gen-icons.mjs 自动生成） */
-(function(){try{if(document.getElementById('cdpDeadFix'))return;var s=document.createElement('style');s.id='cdpDeadFix';s.textContent='.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}';document.head.appendChild(s);}catch(e){}})();
+(function(){try{if(document.getElementById('cdpDeadFix'))return;var s=document.createElement('style');s.id='cdpDeadFix';s.textContent='.bk .cdp-dead-tag{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;line-height:1.4!important}#bmGrid .fav:not(.has-ico){color:#fff!important;text-shadow:0 1px 3px rgba(4,10,18,.35)}#bmGrid .bk.cdp-dead .fav{filter:none!important;opacity:1!important}@media (min-width:1081px){.col-left{overflow-y:auto!important;overscroll-behavior:contain;padding-right:2px}.col-left>.brand,.col-left>.fx{flex:none!important}.col-left>.calc{flex:1 1 auto!important;min-height:400px!important}}';document.head.appendChild(s);}catch(e){}})();
 /* 失效自检纠偏：https 页面无法探测 http 站点（混合内容拦截），这类误报一律不标记 */
 (function () {
   var KD = 'currency-desk.dead.v1';
