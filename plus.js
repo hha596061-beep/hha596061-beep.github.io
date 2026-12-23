@@ -190,7 +190,7 @@
     } catch (e) { tip('安装没成功，请用浏览器菜单添加'); }
   }
 
-  /* ---------- 真图标：彩色官方图标 → 站点自身 favicon → 彩色首字块 ---------- */
+  /* ---------- 真图标：内置官方图标 → 站点自身 favicon → 首字母兜底 ---------- */
   var ICO = null;
   function iconOn() { return lsg(K.icon, '1') === '1'; }
   function hostFix(h) {
