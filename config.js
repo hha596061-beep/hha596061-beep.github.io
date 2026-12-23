@@ -133,6 +133,7 @@ window.CLOUD = {
   var downOnBtn = false;
   var rafDrag = 0;
   var lastEv = null;
+  var localGuardAt = 0;
 
   function say(m){ if (typeof toast === 'function') toast(m); }
 
@@ -637,11 +638,30 @@ window.CLOUD = {
     els.ok.onclick = function () { submit(); };
     els.cancel.onclick = function () { close(null); };
     els.local.onclick = function () { close('local'); };
+    els.mute.addEventListener('change', function () { setMuted(!!els.mute.checked); });
     mask.addEventListener('click', function (e) { if (e.target === mask) close(null); });
     els.input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
       if (e.key === 'Escape') { e.preventDefault(); close(null); }
     });
+
+    /* 「本机保存」后页面自己会提示“云端发布失败（检查网络）”，改成“未保存云端” */
+    try {
+      if (typeof window.toast === 'function' && !window.__cdToast){
+        window.__cdToast = 1;
+        var rawToast = window.toast;
+        window.toast = function (msg) {
+          var s = String(msg == null ? '' : msg);
+          if (localGuardAt && Date.now() - localGuardAt < 8000 &&
+              /云端发布失败|云端删除失败|云端同步失败|发布失败|删除失败/.test(s)){
+            s = s.indexOf('删除') >= 0
+              ? '未保存云端 · 刷新后这条还会回来'
+              : '未保存云端 · 仅存在这台设备';
+          }
+          return rawToast.call(this, s);
+        };
+      }
+    } catch (e) {}
 
     bindKeys();
     watchGrid();
@@ -780,7 +800,7 @@ window.CLOUD = {
 
       if (saving && forceLocal){
         forceLocal = false;
-        softToast('未保存云端 · 仅存在这台设备');
+        localGuardAt = Date.now();
         return fakeLocalResponse();
       }
 
@@ -798,7 +818,7 @@ window.CLOUD = {
 
       var v = await askPass();
       if (v === 'local'){
-        softToast(m === 'DELETE' ? '未保存云端 · 刷新后这条还会回来' : '未保存云端 · 仅存在这台设备');
+        localGuardAt = Date.now();
         return r;
       }
       if (v == null || !String(v).trim()) return r;
