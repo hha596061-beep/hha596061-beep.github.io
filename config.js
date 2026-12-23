@@ -24,6 +24,25 @@ window.CLOUD = {
   }
   function saveOrder(a){ lsSet(ORDER_KEY, JSON.stringify(a)); }
 
+  var COARSE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+
+  /* 「打开」换成真正的链接：手机端由浏览器原生跳转，不再依赖 window.open（会被当弹窗拦掉） */
+  function toLink(card){
+    var b = bmById(card && card.dataset ? card.dataset.id : '');
+    if (!b || !b.url) return;
+    var btn = card.querySelector('.act.open');
+    if (!btn || btn.tagName === 'A') return;
+    var a = document.createElement('a');
+    a.className = btn.className;
+    a.href = (typeof normUrl === 'function') ? normUrl(b.url) : b.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.draggable = false;
+    a.title = '在新标签打开';
+    a.innerHTML = btn.innerHTML;
+    btn.parentNode.replaceChild(a, btn);
+  }
+
   var CSS = ''
     + '.cd-spin svg{animation:cdsp .9s linear}'
     + '@keyframes cdsp{to{transform:rotate(360deg)}}'
@@ -44,7 +63,19 @@ window.CLOUD = {
     + '#bmGrid .bk.dragging{opacity:.45;cursor:grabbing}'
     + '#bmGrid.cd-dragging .bk{transition:none!important}'
     + '#bmGrid.cd-dragging .bk:hover{transform:none!important;border-color:rgba(255,255,255,.09)!important;background:rgba(255,255,255,.045)!important;box-shadow:none!important}'
-    + '#bmGrid.cd-dragging .bk.dragging{outline:1px dashed rgba(55,169,245,.6);outline-offset:-3px}';
+    + '#bmGrid.cd-dragging .bk.dragging{outline:1px dashed rgba(55,169,245,.6);outline-offset:-3px}'
+    + '.grid .act.open{text-decoration:none}'
+    + '.grid .act.open:active{background:rgba(61,220,151,.3)}'
+    + '@media (hover:none),(pointer:coarse){'
+    +   '.grid .bk:hover{transform:none!important;border-color:rgba(255,255,255,.09)!important;box-shadow:none!important;'
+    +     'background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))!important}'
+    +   '.grid .bk.pinned:hover{border-color:rgba(255,207,92,.26)!important;background:linear-gradient(180deg,rgba(255,207,92,.07),rgba(255,255,255,.018))!important}'
+    +   '.act,.bk,.chip,.tag,.btn,.btn-ico,.btn-add,.key,.pick,.icon-btn,a{touch-action:manipulation}'
+    +   '.act{width:34px;height:34px;border-radius:9px}'
+    +   '.act.open{height:34px;padding:0 13px;font-size:11px}'
+    +   '.act.star,.act.del{-webkit-touch-callout:none}'
+    +   '.bk-note{cursor:pointer}'
+    + '}';
 
   var pending = null;
   var forceLocal = false;
@@ -151,7 +182,8 @@ window.CLOUD = {
     var cards = grid.querySelectorAll('.bk');
     for (var i = 0; i < cards.length; i++){
       var c = cards[i];
-      c.draggable = true;
+      c.draggable = !COARSE;
+      try { toLink(c); } catch (e0) {}
       var host = c.querySelector('.host');
       if (!host) continue;
       var tag = host.querySelector('.src');
