@@ -168,7 +168,10 @@
       '#cdAuthMask .who i{display:block;font-style:normal;font-size:10.5px;color:#7f8ea6;margin-top:3px}',
       '#cdAuthMask .out{width:100%;height:42px;border-radius:12px;border:1px solid rgba(255,120,120,.36);',
       'background:rgba(255,110,110,.1);color:#ff9d9d;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}',
-      '#cdAuthMask .note{margin-top:12px;font-size:10.5px;line-height:1.6;color:#5f6d83;text-align:center}'
+      '#cdAuthMask .note{margin-top:12px;font-size:10.5px;line-height:1.6;color:#5f6d83;text-align:center}',
+      /* 宽屏（桌面）关掉背景模糊：dpr=1 下 backdrop-filter 会让卡片文字出现重影，且更吃性能 */
+      '@media (min-width:1081px){#cdAuthMask{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,7,13,.74)}',
+      '#cdAuthMask .bx{width:min(90vw,368px)}}'
     ].join('');
     document.head.appendChild(st);
   }
