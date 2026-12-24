@@ -1,8 +1,0 @@
-config.js: 57235 -> 57376
-index.html: 65690 -> 65743
-files changed: 2
-config noPass=false stub=true
-index loginToken=true vj=true
-git status:
-M config.js
- M index.html
