@@ -110,6 +110,11 @@
     var list = locals();
     if (!list.length){ say('没有待上传的本机网址'); return; }
     if (typeof cloudAdd !== 'function'){ say('云端未启用'); return; }
+    if (typeof window.cdSignedIn === 'function' && !window.cdSignedIn()){
+      say('还没登录，登录后这些收藏会自动上云');
+      if (window.cdAuth && window.cdAuth.open) window.cdAuth.open();
+      return;
+    }
 
     var old = els.pushTitle.textContent;
     els.push.classList.add('cd-busy');
@@ -150,7 +155,7 @@
     if (typeof renderBm === 'function') renderBm();
     refreshCount();
 
-    if (aborted) say('口令不对或未填写，已停止上传');
+    if (aborted) say('未登录或登录已过期，已停止上传，先登录再推');
     else if (fail) say('已上传 ' + ok + ' 条，' + fail + ' 条失败');
     else say('已上传 ' + ok + ' 条到云端' + (skip ? ('，跳过 ' + skip + ' 条已存在') : ''));
   }
@@ -305,7 +310,7 @@
       +       '<span class="txt"><b id="cdAccTitle">账号</b><i id="cdAccSub">邮箱验证码登录 · 多设备同步（可选）</i></span>'
       +     '</button>'
       +   '</div>'
-      +   '<div class="cd-foot">备份与备忘只在本机；「清除本地网址」只删未上云端的收藏，口令、备忘录、云端收藏都不受影响。</div>'
+      +   '<div class="cd-foot">登录后收藏和备忘录随账号同步；「清除本地网址」只删未上云端的收藏，备忘录和云端收藏都不受影响。</div>'
       + '</div>'
       + '<button class="cd-dock-fab" id="cdDockBtn" title="工具">'
       +   '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="10" cy="17" r="2"/></svg>'

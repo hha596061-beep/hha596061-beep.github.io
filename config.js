@@ -4,20 +4,25 @@ window.CLOUD = {
   table: 'bookmarks'
 };
 
-/* 界面增强：口令弹窗 / 口令按钮 / 刷新 / 本机保存 / 同步状态 / 本机·云端角标 / 拖拽排序 / Ctrl+K
-   备忘录在 memo.js，右下角工具面板在 panel.js，对方当地时间的在 time.js */
+/* 界面增强：刷新 / 同步状态 / 本机·云端角标 / 拖拽排序 / Ctrl+K
+   备忘录在 memo.js，右下角工具面板在 panel.js，对方当地时间的在 time.js
+   写入权限完全由「登录账号」+ 云端行级策略决定，不再有口令这一层 */
 (function () {
-  var PASS_KEY = 'currency-desk.pass.v1';
-  var MUTE_KEY = 'currency-desk.pass.mute.v1';
   var ORDER_KEY = 'currency-desk.order.v1';
+  var AUTH_KEY = 'currency-desk.auth.v1';
 
   function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
 
-  function getPass(){ return lsGet(PASS_KEY); }
-  function setPass(v){ lsSet(PASS_KEY, v); }
-  function isMuted(){ return lsGet(MUTE_KEY) === '1'; }
-  function setMuted(on){ lsSet(MUTE_KEY, on ? '1' : '0'); }
+  /* 有没有登录：登录了才往云端写，没登录就只留本机 */
+  function signedIn(){
+    try {
+      var a = JSON.parse(lsGet(AUTH_KEY) || 'null');
+      if (!a || !a.access_token) return false;
+      if (a.expires_at && Date.now() > a.expires_at - 30000) return false;
+      return true;
+    } catch (e) { return false; }
+  }
 
   function loadOrder(){
     try { var a = JSON.parse(lsGet(ORDER_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
@@ -154,7 +159,7 @@ window.CLOUD = {
     +     'scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}'
     +   '.bm-tools .tags::-webkit-scrollbar{display:none}'
     +   '.bm-tools .search{order:-1;margin-right:auto}'
-    +   '.bm-tools #cdPassBtn,.bm-tools #btnExport{display:none!important}'
+    +   '.bm-tools #btnExport{display:none!important}'
     +   '.toast{bottom:calc(60px + env(safe-area-inset-bottom) + 14px)}'
     /* 手机上 toast 挪到顶部，避免压住计算器最后一行按键 */
     +   '.toast{top:calc(env(safe-area-inset-top) + 10px);bottom:auto;'
@@ -257,10 +262,6 @@ window.CLOUD = {
     +   '.mpage .bm-rc{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025))}'
     + '}';
 
-  var pending = null;
-  var forceLocal = false;
-  var injected = false;
-  var els = {};
   var syncState = { ts: 0, err: false };
   var cloudSet = null;
   var decorating = false;
@@ -270,7 +271,7 @@ window.CLOUD = {
   var downOnBtn = false;
   var rafDrag = 0;
   var lastEv = null;
-  var localGuardAt = 0;
+  var localWarned = false;
 
   function say(m){ if (typeof toast === 'function') toast(m); }
 
@@ -409,7 +410,7 @@ window.CLOUD = {
     var t = syncState.ts ? (' · ' + hhmm(syncState.ts) + (syncState.err ? ' 失败' : ' 已同步')) : '';
     chip.textContent = '云端 ' + cloud + ' · 本机 ' + local + t;
     chip.title = syncState.err
-      ? '上次云端操作失败：检查网络或口令'
+      ? (signedIn() ? '上次云端操作失败：检查网络后重试' : '未登录，改动只存在这台设备')
       : '云端 ' + cloud + ' 条、只在本机 ' + local + ' 条';
   }
 
@@ -672,26 +673,6 @@ window.CLOUD = {
     setTimeout(decorate, 1800);
   }
 
-  function addLocalBtn(foot, save){
-    if (!foot || !save || document.getElementById('mLocal')) return false;
-    var b = document.createElement('button');
-    b.className = 'btn';
-    b.id = 'mLocal';
-    b.type = 'button';
-    b.textContent = '本机保存';
-    b.title = '只存这台设备，不写入云端';
-    foot.insertBefore(b, save);
-    b.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      forceLocal = true;
-      save.click();
-      setTimeout(function () { forceLocal = false; }, 800);
-    });
-    injected = true;
-    return true;
-  }
-
   /* 常看货币：把当前正在换算的那个币种标出来 */
   function markChips(){
     var g = document.getElementById('watchGrid');
@@ -771,34 +752,9 @@ window.CLOUD = {
       };
     } catch (e) {}
 
-    var mask = document.createElement('div');
-    mask.className = 'mask';
-    mask.id = 'cdPassMask';
-    mask.innerHTML = ''
-      + '<div class="modal">'
-      +   '<h3 id="cdPassTitle">口令</h3>'
-      +   '<div class="sub" id="cdPassSub">输入口令后可新增、修改、删除共享收藏</div>'
-      +   '<div class="field"><label>口令</label>'
-      +     '<input id="cdPassInput" type="text" class="pw-mask" placeholder="请输入口令" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" inputmode="text" enterkeyhint="done">'
-      +   '</div>'
-      +   '<label class="cd-chk"><input type="checkbox" id="cdPassMute"><span>下次不再提醒</span></label>'
-      +   '<div class="modal-foot">'
-      +     '<button class="btn" id="cdPassCancel">取消</button>'
-      +     '<button class="btn" id="cdPassLocal">本机保存</button>'
-      +     '<button class="btn primary" id="cdPassOk">保存</button>'
-      +   '</div>'
-      + '</div>';
-    document.body.appendChild(mask);
-
     var exp = document.getElementById('btnExport');
     var head = exp && exp.parentNode;
     if (head){
-      var passBtn = document.createElement('button');
-      passBtn.className = 'btn-ico';
-      passBtn.id = 'cdPassBtn';
-      passBtn.title = '设置口令';
-      passBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3"/><path d="M17 6l2.5 2.5"/><path d="M14.5 8.5L17 11"/></svg>';
-
       var refBtn = document.createElement('button');
       refBtn.className = 'btn-ico';
       refBtn.id = 'cdRefBtn';
@@ -806,9 +762,7 @@ window.CLOUD = {
       refBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>';
 
       head.insertBefore(refBtn, exp);
-      head.insertBefore(passBtn, refBtn);
 
-      passBtn.onclick = function () { open({ mode: 'set' }); };
       refBtn.onclick = function () { refreshList(refBtn); };
     }
 
@@ -823,45 +777,6 @@ window.CLOUD = {
     var modal = document.querySelector('#mask .modal');
     var save = document.getElementById('mSave');
     var foot = modal && modal.querySelector('.modal-foot');
-    addLocalBtn(foot, save);
-    if (!injected) watchModal();
-
-    els.mask = mask;
-    els.title = document.getElementById('cdPassTitle');
-    els.sub = document.getElementById('cdPassSub');
-    els.input = document.getElementById('cdPassInput');
-    els.mute = document.getElementById('cdPassMute');
-    els.ok = document.getElementById('cdPassOk');
-    els.cancel = document.getElementById('cdPassCancel');
-    els.local = document.getElementById('cdPassLocal');
-
-    els.ok.onclick = function () { submit(); };
-    els.cancel.onclick = function () { close(null); };
-    els.local.onclick = function () { close('local'); };
-    els.mute.addEventListener('change', function () { setMuted(!!els.mute.checked); });
-    mask.addEventListener('click', function (e) { if (e.target === mask) close(null); });
-    els.input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); submit(); }
-      if (e.key === 'Escape') { e.preventDefault(); close(null); }
-    });
-
-    /* 「本机保存」后页面自己会提示“云端发布失败（检查网络）”，改成“未保存云端” */
-    try {
-      if (typeof window.toast === 'function' && !window.__cdToast){
-        window.__cdToast = 1;
-        var rawToast = window.toast;
-        window.toast = function (msg) {
-          var s = String(msg == null ? '' : msg);
-          if (localGuardAt && Date.now() - localGuardAt < 8000 &&
-              /云端发布失败|云端删除失败|云端同步失败|发布失败|删除失败/.test(s)){
-            s = s.indexOf('删除') >= 0
-              ? '未保存云端 · 刷新后这条还会回来'
-              : '未保存云端 · 仅存在这台设备';
-          }
-          return rawToast.call(this, s);
-        };
-      }
-    } catch (e) {}
 
     /* 手机上点搜索框的图标或空白处也能聚焦，不必瞄准那一行细输入框 */
     (function () {
@@ -888,54 +803,8 @@ window.CLOUD = {
     } catch (e) {}
   }
 
-  function watchModal(){
-    if (injected) return;
-    var obs = new MutationObserver(function () {
-      var modal = document.querySelector('#mask .modal');
-      var foot = modal && modal.querySelector('.modal-foot');
-      var save = document.getElementById('mSave');
-      if (addLocalBtn(foot, save)) obs.disconnect();
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-    setTimeout(function () { obs.disconnect(); }, 15000);
-  }
-
-  function open(opt){
-    opt = opt || {};
-    els.title.textContent = opt.mode === 'ask' ? '需要口令' : '设置口令';
-    els.sub.textContent = opt.mode === 'ask'
-      ? '输入口令可写入云端；只想留在这台设备就点「本机保存」'
-      : '口令只保存在这台设备的浏览器里';
-    els.input.value = getPass();
-    els.mute.checked = isMuted();
-    els.local.style.display = opt.mode === 'ask' ? '' : 'none';
-    els.mask.classList.add('show');
-    setTimeout(function () { els.input.focus(); }, 60);
-  }
-
-  function close(v){
-    els.mask.classList.remove('show');
-    if (pending) { var p = pending; pending = null; p(v); }
-  }
-
-  function submit(){
-    var v = els.input.value.trim();
-    if (!v) { els.input.focus(); return; }
-    setPass(v);
-    setMuted(!!els.mute.checked);
-    els.mask.classList.remove('show');
-    if (pending) { var p = pending; pending = null; p(v); }
-    say('口令已保存');
-  }
-
-  function askPass(){
-    if (pending) { pending(null); pending = null; }
-    open({ mode: 'ask' });
-    return new Promise(function (res) { pending = res; });
-  }
-
-  window.cdAskPass = askPass;
   window.cdIsCloud = isCloudBm;
+  window.cdSignedIn = signedIn;
   window.cdOpen = function (u) { return openNative(u); };
   window.cdSafeUrl = safeUrl;
   try { window.openUrl = function (u) { return openNative(u); }; } catch (e) {}
@@ -1213,8 +1082,7 @@ window.CLOUD = {
       { id: 'cdRestore', h: '数据', t: '恢复数据', s: '从 JSON 备份恢复' },
       { id: 'cdCleanLocal', h: '数据', t: '清除本地网址', s: '删掉只在本地、未上云端的收藏' },
       { id: 'cdpUpdate', h: '应用', t: '检查更新', s: '查看是否有新版本可用' },
-      { id: 'cdReload', h: '应用', t: '刷新页面', s: '页面停在旧版时，点这里重新载入' },
-      { id: 'cdPassBtn', h: '应用', t: '写入口令', s: '管理云端写入权限' }
+      { id: 'cdReload', h: '应用', t: '刷新页面', s: '页面停在旧版时，点这里重新载入' }
     ];
     var groups = {}, order = [];
     items.forEach(function (it) {
@@ -1363,14 +1231,6 @@ window.CLOUD = {
     }
   }
 
-  function fakeLocalResponse(){
-    try {
-      return new Response('{"message":"local-only"}', { status: 403, headers: { 'Content-Type': 'application/json' } });
-    } catch (e) {
-      return Promise.reject(new Error('local-only'));
-    }
-  }
-
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
     bindMobileTools();
@@ -1385,14 +1245,15 @@ window.CLOUD = {
     var base = (window.CLOUD.url || '').replace(/\/+$/, '') + '/rest/v1/';
     var rawFetch = window.fetch.bind(window);
 
-    var withToken = function (init) {
-      var o = {};
-      for (var k in (init || {})) o[k] = init[k];
-      var h = new Headers((init && init.headers) || {});
-      h.set('x-owner-token', getPass());
-      o.headers = h;
-      return o;
-    };
+    /* 没登录时把写请求就地变成“只存本机”：不发请求、不弹任何框，
+       页面按本地成功处理，用户也不会看到一串云端失败提示 */
+    function localOnlyResponse(){
+      try {
+        return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      } catch (e) {
+        return Promise.reject(new Error('local-only'));
+      }
+    }
 
     window.fetch = async function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -1411,48 +1272,33 @@ window.CLOUD = {
 
       if (url.indexOf(base) !== 0) return rawFetch(input, init);
 
-      /* 多设备同步表走登录态（Bearer + RLS），跟书签口令无关：
-         这里必须放行，否则推送失败会被口令弹窗接管、还会被误报成「已存云端」 */
+      /* 多设备同步表走登录态（Bearer + RLS），这里直接放行，不参与任何本地判断 */
       if (url.indexOf('/sync_docs') >= 0) return rawFetch(input, init);
 
       var m = ((init && init.method) || 'GET').toUpperCase();
-      var saving = (m === 'POST' || m === 'PATCH');
-      var writable = (saving || m === 'DELETE');
+      var writable = (m === 'POST' || m === 'PATCH' || m === 'DELETE');
 
-      if (saving && forceLocal){
-        forceLocal = false;
-        localGuardAt = Date.now();
-        return fakeLocalResponse();
+      /* 写云端只认登录：没登录就只留本机 */
+      if (writable && !signedIn()){
+        if (!localWarned){
+          localWarned = true;
+          setTimeout(function () {
+            say('未登录 · 这次改动只存在这台设备');
+            localWarned = false;
+          }, 0);
+        }
+        return localOnlyResponse();
       }
 
       var r;
       try {
-        r = await rawFetch(input, withToken(init));
+        r = await rawFetch(input, init);
       } catch (err) {
         markSync(null, m);
         throw err;
       }
       markSync(r, m);
-      if (!writable || (r.status !== 401 && r.status !== 403)) return r;
-
-      if (isMuted()) return r;
-
-      var v = await askPass();
-      if (v === 'local'){
-        localGuardAt = Date.now();
-        return r;
-      }
-      if (v == null || !String(v).trim()) return r;
-
-      var r2;
-      try {
-        r2 = await rawFetch(input, withToken(init));
-      } catch (err2) {
-        markSync(null, m);
-        throw err2;
-      }
-      markSync(r2, m);
-      return r2;
+      return r;
     };
   });
 })();
