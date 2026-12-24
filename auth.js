@@ -212,7 +212,7 @@
     } else {
       mask.innerHTML = '<div class="bx">'
         + '<div class="hd"><h4>邮箱登录</h4><button class="x" type="button" aria-label="关闭">×</button></div>'
-        + '<p>输入邮箱，收一封 6 位验证码，填进来就能登录。不登录也可以继续只用本机。</p>'
+        + '<p>输入邮箱，收一封验证码邮件，填进来就能登录。不登录也可以继续只用本机。</p>'
         + '<label>邮箱</label>'
         + '<input id="cdAuthMail" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@example.com">'
         + '<button class="go" id="cdAuthSend" type="button">发送验证码</button>'
@@ -272,9 +272,9 @@
     function step2(email) {
       mask.querySelector('.bx').innerHTML =
         '<div class="hd"><h4>输入验证码</h4><button class="x" type="button" aria-label="关闭">×</button></div>'
-        + '<p>已发到 <b style="color:#dfe8f6">' + esc(email) + '</b>，去邮箱找 6 位数字。</p>'
+        + '<p>已发到 <b style="color:#dfe8f6">' + esc(email) + '</b>，去邮箱看最新一封信里的数字。</p>'
         + '<label>验证码</label>'
-        + '<input id="cdAuthCode" class="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">'
+        + '<input id="cdAuthCode" class="code" type="text" inputmode="numeric" maxlength="12" autocomplete="one-time-code" placeholder="邮件里几位就填几位">'
         + '<button class="go" id="cdAuthOk" type="button">登录</button>'
         + '<div class="tip" id="cdAuthTip"></div>'
         + '<button class="lnk" type="button" data-act="back">邮箱填错了</button>'
@@ -289,7 +289,7 @@
 
       function doLogin() {
         var v = String(code.value || '').replace(/\D/g, '');
-        if (v.length !== 6) { t2.textContent = '要 6 位数字'; t2.classList.add('on'); return; }
+        if (v.length < 6) { t2.textContent = '照邮件里的位数填完整'; t2.classList.add('on'); return; }
         ok.disabled = true;
         ok.textContent = '正在登录…';
         t2.classList.remove('on');
@@ -309,9 +309,8 @@
       ok.addEventListener('click', doLogin);
       code.addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
       code.addEventListener('input', function () {
-        var v = String(code.value || '').replace(/\D/g, '').slice(0, 6);
+        var v = String(code.value || '').replace(/\D/g, '').slice(0, 12);
         if (code.value !== v) code.value = v;
-        if (v.length === 6) doLogin();
       });
     }
   }
