@@ -1,15 +1,15 @@
 {
   "app": "个人工作站",
   "version": "1.2.2",
-  "versionCode": 4,
-  "publishedAt": "2026-12-24 11:55",
-  "notes": "手机端修复：下载完更新包时进度框在后台线程关闭导致崩溃、包被删除，现改为回到主线程并补全安装权限声明",
+  "versionCode": 5,
+  "publishedAt": "2026-12-24 12:05",
+  "notes": "手机端修复：更新包改由系统下载器下载并自动校验，彻底去掉后台线程弹窗，不会再出现下载失败",
   "android": {
-    "version": "1.2.1",
-    "versionCode": 4,
-    "url": "https://aka.doubaocdn.com/s/yElzmQ6sdw",
-    "sha256": "58e543eb91a961cabaebb1915120fa742d03bcc982879654093ac65b9dd506ec",
-    "size": 2461794,
+    "version": "1.2.2",
+    "versionCode": 5,
+    "url": "https://aka.doubaocdn.com/s/jTBz8vgBHt",
+    "sha256": "4e1db572c2ed3a18c1aa1487db367881c69058173159c4d19c75ec54d6aed705",
+    "size": 2461813,
     "minSdk": 23
   },
   "desktop": {
