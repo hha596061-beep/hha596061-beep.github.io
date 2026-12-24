@@ -6,7 +6,7 @@ window.CLOUD = {
 
 /* 界面增强：刷新 / 同步状态 / 本机·云端角标 / 拖拽排序 / Ctrl+K
    备忘录在 memo.js，右下角工具面板在 panel.js，对方当地时间的在 time.js
-   写入权限完全由「登录账号」+ 云端行级策略决定，不再有口令这一层 */
+   写入权限完全由「登录账号」+ 云端行级策略决定 */
 (function () {
   var ORDER_KEY = 'currency-desk.order.v1';
   var AUTH_KEY = 'currency-desk.auth.v1';
@@ -805,6 +805,8 @@ window.CLOUD = {
 
   window.cdIsCloud = isCloudBm;
   window.cdSignedIn = signedIn;
+  /* 兼容旧调用：还有老模块问“要不要口令”时，一律按本机处理，不再弹任何框 */
+  window.cdAskPass = function () { return 'local'; };
   window.cdOpen = function (u) { return openNative(u); };
   window.cdSafeUrl = safeUrl;
   try { window.openUrl = function (u) { return openNative(u); }; } catch (e) {}
