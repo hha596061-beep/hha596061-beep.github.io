@@ -192,6 +192,9 @@
   }
   function close(){ els.mask.classList.remove('show'); }
 
+  /* 供外部（手机多页面切换）刷新列表 */
+  try { window.cdMemoRefresh = function () { render(); }; } catch (e) {}
+
   function build(){
     var st = document.createElement('style');
     st.textContent = CSS;
@@ -213,7 +216,14 @@
       +   '<div id="cdMemoState">共 0 条 · 只在本机</div>'
       +   '<div class="modal-foot"><button class="btn" id="cdMemoDone">关闭</button></div>'
       + '</div>';
-    document.body.appendChild(mask);
+    /* 手机端多页面：直接把备忘录嵌进「备忘」页，不再用全屏遮罩 */
+    var memoHost = document.getElementById('cdMemoHost');
+    if (memoHost){
+      mask.className = 'cd-memo-inline';
+      memoHost.appendChild(mask);
+    } else {
+      document.body.appendChild(mask);
+    }
 
     els.mask = mask;
     els.input = document.getElementById('cdNoteInput');
@@ -223,6 +233,11 @@
 
     document.getElementById('cdNoteAdd').onclick = add;
     document.getElementById('cdMemoDone').onclick = close;
+    if (memoHost){
+      var doneBtn = document.getElementById('cdMemoDone');
+      if (doneBtn) doneBtn.style.display = 'none';
+      render();
+    }
     els.input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); }
       if (e.key === 'Escape') { e.preventDefault(); close(); }
@@ -260,14 +275,4 @@
   } else {
     build();
   }
-
-  /* 载入增强包：PWA / 快照 / 批量 / 自检 / 主题 / 汇率工具（plus.js） */
-  (function () {
-    if (document.getElementById('cdpPlusScript')) return;
-    var s = document.createElement('script');
-    s.id = 'cdpPlusScript';
-    s.src = 'plus.js?v=1';
-    s.async = false;
-    document.head.appendChild(s);
-  })();
 })();

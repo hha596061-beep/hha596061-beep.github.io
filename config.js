@@ -130,7 +130,103 @@ window.CLOUD = {
     + '.fx .chip.on b{color:#8ef0c4!important}'
     + '.fx .chip.on span{color:#f2fffb!important}'
     + '.fx .chip.on::after{content:"";position:absolute;top:7px;right:8px;width:5px;height:5px;border-radius:50%;'
-    +   'background:#3ddc97;box-shadow:0 0 7px rgba(61,220,151,.9)}';
+    +   'background:#3ddc97;box-shadow:0 0 7px rgba(61,220,151,.9)}'
+    /* ——— 手机端：搜索/标签吸顶 + 最近打开 ——— */
+    + '@media (max-width:1080px){'
+    +   '.app{display:block!important;height:100dvh!important;padding:0!important;'
+    +     'grid-template-columns:none!important;overflow:hidden}'
+    +   'body{overflow:hidden}'
+    +   '.bm{overflow:visible!important}'
+    +   '.bm::before{border-radius:inherit}'
+    +   '.bm-tools{position:sticky;top:0;z-index:46;margin:0 -4px 10px;padding:8px 4px 8px;'
+    +     'background:linear-gradient(180deg,#070b14 0%,#070b14 90%,rgba(7,11,20,.88) 100%);'
+    +     'backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);'
+    +     'border-bottom:1px solid rgba(255,255,255,.07);border-radius:0 0 14px 14px}'
+    +   '.bm-tools .bm-head{flex-wrap:nowrap;gap:8px;margin-bottom:8px;align-items:center}'
+    +   '.bm-tools .bm-title{display:none}'
+    +   '.bm-tools .search{flex:1 1 auto;width:auto;min-width:0;margin-left:0;height:40px;border-radius:12px}'
+    +   '.bm-tools .search input{font-size:16px;line-height:38px;height:38px}'
+    +   '.bm-tools #btnAdd{width:40px;height:40px;padding:0;border-radius:12px;justify-content:center;'
+    +     'font-size:0;letter-spacing:0;overflow:hidden}'
+    +   '.bm-tools #btnAdd svg{width:15px;height:15px}'
+    +   '.bm-tools #btnExport{width:40px;height:40px;border-radius:12px}'
+    +   '.bm-tools .tags{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-bottom:0;'
+    +     'scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}'
+    +   '.bm-tools .tags::-webkit-scrollbar{display:none}'
+    +   '.bm-tools .search{order:-1;margin-right:auto}'
+    +   '.bm-tools #cdPassBtn,.bm-tools #btnExport{display:none!important}'
+    +   '.toast{bottom:calc(60px + env(safe-area-inset-bottom) + 14px)}'
+    +   '.mpage .bk{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.026));'
+    +     'border-color:rgba(255,255,255,.1);'
+    +     'box-shadow:0 18px 40px -26px rgba(0,0,0,.88),inset 0 1px 0 rgba(255,255,255,.075)}'
+    +   '.bm-tools .tag{flex:none;white-space:nowrap;height:28px}'
+    +   '.bm-recent-wrap{margin:0 0 12px}'
+    +   '.bm-recent-h{display:flex;align-items:center;justify-content:space-between;margin:0 2px 7px;font-size:10.5px;color:var(--txt-3)}'
+    +   '.bm-recent-h b{font-size:11.5px;font-weight:600;color:var(--txt-2)}'
+    +   '.bm-recent{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:1px 2px 3px;'
+    +     'scrollbar-width:none;-webkit-overflow-scrolling:touch}'
+    +   '.bm-recent::-webkit-scrollbar{display:none}'
+    +   '.bm-rc{flex:none;width:74px;height:72px;border-radius:14px;border:1px solid var(--stroke);'
+    +     'background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));'
+    +     'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;'
+    +     'text-decoration:none;color:var(--txt);-webkit-tap-highlight-color:transparent}'
+    +   '.bm-rc:active{background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.45)}'
+    +   '.bm-rc .fv2{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;'
+    +     'font-size:13px;font-weight:700;color:#06131c;flex:none}'
+    +   '.bm-rc .n2{font-size:10px;color:var(--txt-2);max-width:64px;white-space:nowrap;overflow:hidden;'
+    +     'text-overflow:ellipsis;text-align:center}'
+    /* ——— 手机端多页面：底部导航 + 柔光玻璃 ——— */
+    +   '.m-shell{position:relative;display:flex;flex-direction:column;height:100dvh;width:100%}'
+    +   '.m-body{flex:1 1 auto;min-height:0;position:relative}'
+    +   '.mpage{position:absolute;top:0;right:0;bottom:0;left:0;overflow-y:auto;overflow-x:hidden;'
+    +     '-webkit-overflow-scrolling:touch;padding:12px 12px 16px;display:none;opacity:0;'
+    +     'transform:translateY(8px);transition:opacity .2s ease,transform .2s ease}'
+    +   '.mpage.on{display:block;opacity:1;transform:none}'
+    +   '.mpage .card{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.028));'
+    +     'border:1px solid rgba(255,255,255,.11);'
+    +     'box-shadow:0 26px 60px -30px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.09);'
+    +     'backdrop-filter:blur(26px) saturate(1.55);-webkit-backdrop-filter:blur(26px) saturate(1.55)}'
+    +   '.mpage .card::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;'
+    +     'pointer-events:none;background:radial-gradient(120% 72% at 10% -12%,rgba(255,255,255,.15),transparent 56%)}'
+    +   '.mpage .bm{margin:0;padding:0;background:none;border:0;box-shadow:none;'
+    +     'backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}'
+    +   '.mpage .bm::after{display:none}'
+    +   '.mpage .bm-tools{margin:0 0 10px;padding:10px 12px 8px;border-radius:0 0 16px 16px}'
+    +   '.mpage #bmGrid{padding:0 4px 10px}'
+    +   '.mpage .bm-recent-wrap{padding:0 4px}'
+    +   '.mpage .brand{padding:2px 2px 10px;margin:0}'
+    +   '.mtab{flex:0 0 auto;display:flex;align-items:stretch;height:60px;'
+    +     'padding-bottom:env(safe-area-inset-bottom);background:rgba(12,18,32,.62);'
+    +     'backdrop-filter:blur(28px) saturate(1.85);-webkit-backdrop-filter:blur(28px) saturate(1.85);'
+    +     'border-top:1px solid rgba(255,255,255,.085);box-shadow:0 -14px 34px -20px rgba(0,0,0,.95)}'
+    +   '.mtab-i{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;'
+    +     'background:none;border:0;color:#69788f;font-family:var(--font);font-size:10px;letter-spacing:.02em;'
+    +     'cursor:pointer;padding:6px 0;transition:color .18s}'
+    +   '.mtab-i .ic{display:grid;place-items:center;width:24px;height:24px;transition:transform .18s}'
+    +     '.mtab-i .ic svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;'
+    +     'stroke-linecap:round;stroke-linejoin:round}'
+    +   '.mtab-i.on{color:#3ddc97}'
+    +   '.mtab-i.on .ic{transform:translateY(-1px) scale(1.07)}'
+    +   '.mtab-i:active .ic{transform:scale(.9)}'
+    +   '.me-group{padding:4px 14px 6px;margin-bottom:12px}'
+    +   '.me-head{font-size:10.5px;color:var(--txt-3);letter-spacing:.06em;margin:2px 0 2px}'
+    +   '.me-row{display:flex;align-items:center;gap:12px;padding:13px 2px;'
+    +     'border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}'
+    +   '.me-row:last-child{border-bottom:0}'
+    +   '.me-row .tx2{min-width:0;flex:1 1 auto}'
+    +   '.me-row .tx2 b{display:block;font-size:13px;font-weight:600;color:var(--txt)}'
+    +   '.me-row .tx2 i{display:block;font-style:normal;font-size:10.5px;color:var(--txt-3);margin-top:3px;'
+    +     'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +   '.me-row .go{flex:none;color:#4c5f78;font-size:15px;line-height:1}'
+    +   '.me-row:active{background:rgba(255,255,255,.04)}'
+    +   '.memo-host .cd-memo-inline{position:static;top:auto;right:auto;bottom:auto;left:auto;display:block;'
+    +     'background:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;overflow:visible}'
+    +   '.memo-host .cd-memo-inline .modal{width:100%;max-width:none;max-height:none;border:0;background:none;'
+    +     'box-shadow:none;padding:0;animation:none}'
+    +   '.memo-host .cd-list{max-height:none}'
+    +   '.memo-host .cd-memo-inline .modal h3{font-size:17px}'
+    +   '.bm-tools #cdMemoBtn{display:none}'
+    + '}';
 
   var pending = null;
   var forceLocal = false;
@@ -836,6 +932,300 @@ window.CLOUD = {
     setTimeout(function () { say(msg); }, 2300);
   }
 
+  /* ——————————— 手机端：搜索/标签吸顶 + 最近打开 ——————————— */
+  var RECENT_KEY = 'currency-desk.recent.v1';
+
+  function loadRecent(){
+    try { var a = JSON.parse(lsGet(RECENT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function saveRecent(a){ lsSet(RECENT_KEY, JSON.stringify(a)); }
+
+  function safeHref(u){
+    try { return typeof safeUrl === 'function' ? safeUrl(u) : String(u || ''); } catch (e) { return ''; }
+  }
+  function escHtml(s){
+    try { return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s); } catch (e) { return String(s == null ? '' : s); }
+  }
+
+  function renderRecent(){
+    var box = document.getElementById('bmRecent');
+    if (!box) return;
+    var a = loadRecent();
+    /* 少于 2 条不占位，避免空着一整排 */
+    if (a.length < 2){ box.style.display = 'none'; box.innerHTML = ''; return; }
+    var html = '<div class="bm-recent-h"><b>最近打开</b><span>点一下直达</span></div><div class="bm-recent">';
+    for (var i = 0; i < a.length; i++){
+      var it = a[i] || {};
+      var href = safeHref(it.u);
+      if (!href) continue;
+      var host = '';
+      try { host = typeof hostOf === 'function' ? hostOf(it.u) : ''; } catch (e) {}
+      var title = it.t || host || '';
+      var hue = 200;
+      try { hue = typeof hueOf === 'function' ? hueOf(title || host) : 200; } catch (e) {}
+      var ini = String(title || host || '?').trim().charAt(0).toUpperCase();
+      html += '<a class="bm-rc" href="' + href + '" target="_blank" rel="noopener noreferrer">'
+        + '<span class="fv2" style="background:linear-gradient(145deg,hsl(' + hue + ' 85% 66%),hsl(' + ((hue + 42) % 360) + ' 82% 56%))">' + escHtml(ini) + '</span>'
+        + '<span class="n2">' + escHtml(title || host) + '</span>'
+        + '</a>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+    box.style.display = '';
+  }
+
+  function pushRecent(b){
+    if (!b || !b.url) return;
+    var list = loadRecent().filter(function (x) { return x && x.u !== b.url; });
+    list.unshift({ u: b.url, t: b.title || '' });
+    if (list.length > 6) list = list.slice(0, 6);
+    saveRecent(list);
+    renderRecent();
+  }
+
+  function hookRecent(){
+    var grid = document.getElementById('bmGrid');
+    if (!grid || grid.dataset.cdRecent) return;
+    grid.dataset.cdRecent = '1';
+    /* 捕获阶段记录：此时「打开」按钮已被 toLink 换成 a，class 仍是 act open */
+    grid.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (!t.closest('.act.open')) return;
+      var card = t.closest('.bk');
+      if (!card) return;
+      pushRecent(bmById(card.dataset.id));
+    }, true);
+  }
+
+  function mobileToolsOn(){ return window.innerWidth <= 1080; }
+
+  /* 手机多页面下隐藏右下角悬浮球（工具已并入「我的」） */
+  function hideDock(){
+    var d = document.querySelector('.cd-dock');
+    if (d && d.style.display !== 'none') d.style.display = 'none';
+  }
+
+  function mountMobileTools(){
+    if (document.getElementById('bmTools')) return;
+    var bm = document.querySelector('.bm');
+    var head = bm && bm.querySelector('.bm-head');
+    var tags = document.getElementById('tagBar');
+    if (!bm || !head || !tags) return;
+
+    var box = document.createElement('div');
+    box.className = 'bm-tools';
+    box.id = 'bmTools';
+    box.appendChild(head);
+    box.appendChild(tags);
+    bm.insertBefore(box, bm.firstChild);
+
+    var rec = document.createElement('div');
+    rec.id = 'bmRecent';
+    rec.className = 'bm-recent-wrap';
+    bm.insertBefore(rec, box.nextSibling);
+    renderRecent();
+  }
+
+  function unmountMobileTools(){
+    var box = document.getElementById('bmTools');
+    if (!box) return;
+    var bm = document.querySelector('.bm');
+    var grid = document.getElementById('bmGrid');
+    var head = box.querySelector('.bm-head');
+    var tags = box.querySelector('#tagBar');
+    if (bm && grid && head && tags){
+      bm.insertBefore(head, grid);
+      bm.insertBefore(tags, grid);
+    }
+    var rec = document.getElementById('bmRecent');
+    if (rec && rec.parentNode) rec.parentNode.removeChild(rec);
+    if (box.parentNode) box.parentNode.removeChild(box);
+  }
+
+  var mtTimer = 0;
+  function syncMobileTools(){
+    if (mobileToolsOn()) mountMobileTools();
+    else unmountMobileTools();
+  }
+  function bindMobileTools(){
+    buildMobileTabs();
+    syncMobileTools();
+    hookRecent();
+    renderRecent();
+    window.addEventListener('resize', function () {
+      clearTimeout(mtTimer);
+      mtTimer = setTimeout(syncMobileTools, 220);
+    });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(syncMobileTools, 260);
+    });
+  }
+  window.cdRecentRender = renderRecent;
+
+  /* ——————————— 手机端多页面（底部导航，柔光玻璃） ——————————— */
+  var TAB_KEY = 'currency-desk.tab.v1';
+  var TAB_DEF = [
+    { k: 'fx', n: '汇率', ic: '<svg viewBox="0 0 24 24"><path d="M12 3.2v17.6"/><path d="M16.8 6.6c0-1.8-2.1-2.9-4.8-2.9s-4.8 1.1-4.8 2.9 1.9 2.5 4.8 3.2 4.8 1.4 4.8 3.3-2.1 3.2-4.8 3.2-4.8-1.2-4.8-3"/></svg>' },
+    { k: 'bm', n: '网址', ic: '<svg viewBox="0 0 24 24"><path d="M6.2 3.6h9.2l4.4 4.4v12.4H6.2z"/><path d="M15.2 3.8v4.4h4.4"/></svg>' },
+    { k: 'memo', n: '备忘', ic: '<svg viewBox="0 0 24 24"><path d="M4.8 4.8h14.4v14.4H4.8z"/><path d="M8.2 9.4h7.6"/><path d="M8.2 13.2h7.6"/><path d="M8.2 17h4.4"/></svg>' },
+    { k: 'me', n: '我的', ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20.2c.6-3.6 3.5-5.7 7-5.7s6.4 2.1 7 5.7"/></svg>' }
+  ];
+
+  function switchTab(k, silent){
+    var pages = document.querySelectorAll('.mpage');
+    if (!pages.length) return;
+    var found = false, i;
+    for (i = 0; i < pages.length; i++){
+      var on = pages[i].getAttribute('data-p') === k;
+      if (on) found = true;
+      pages[i].classList.toggle('on', on);
+      if (on){ try { pages[i].scrollTop = 0; } catch (e) {} }
+    }
+    if (!found){
+      k = 'fx';
+      for (i = 0; i < pages.length; i++) pages[i].classList.toggle('on', pages[i].getAttribute('data-p') === 'fx');
+    }
+    var btns = document.querySelectorAll('.mtab-i');
+    for (i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-p') === k);
+    lsSet(TAB_KEY, k);
+    if (k === 'memo' && typeof window.cdMemoRefresh === 'function'){
+      try { window.cdMemoRefresh(); } catch (e) {}
+    }
+    if (k === 'me'){
+      try {
+        var meP = document.querySelector('.mpage[data-p="me"]');
+        if (meP) buildMePage(meP);
+      } catch (e) {}
+      hideDock();
+    }
+    if (!silent){
+      try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
+    }
+  }
+
+  function buildMePage(page){
+    var items = [
+      { id: 'cdPush', h: '数据', t: '推本机到云端', s: '把只在本机的收藏发布到云端' },
+      { id: 'cdBackup', h: '数据', t: '备份数据', s: '导出全部收藏、标签、备忘为 JSON' },
+      { id: 'cdRestore', h: '数据', t: '恢复数据', s: '从 JSON 备份恢复' },
+      { id: 'cdCleanLocal', h: '数据', t: '清除本地网址', s: '删掉只在本地、未上云端的收藏' },
+      { id: 'cdpUpdate', h: '应用', t: '检查更新', s: '查看是否有新版本可用' },
+      { id: 'cdPassBtn', h: '应用', t: '写入口令', s: '管理云端写入权限' }
+    ];
+    var groups = {}, order = [];
+    items.forEach(function (it) {
+      if (!document.getElementById(it.id)) return;
+      if (!groups[it.h]) { groups[it.h] = []; order.push(it.h); }
+      groups[it.h].push(it);
+    });
+
+    var html = '';
+    order.forEach(function (g) {
+      html += '<div class="card me-group"><div class="me-head">' + g + '</div>';
+      groups[g].forEach(function (it) {
+        html += '<div class="me-row" data-for="' + it.id + '">'
+          + '<span class="tx2"><b>' + it.t + '</b><i>' + it.s + '</i></span>'
+          + '<span class="go">›</span></div>';
+      });
+      html += '</div>';
+    });
+
+    var ver = '';
+    try {
+      if (window.deskws && window.deskws.appVersion) ver = '当前版本 v' + window.deskws.appVersion();
+    } catch (e) {}
+    html += '<div class="card me-group"><div class="me-head">关于</div>'
+      + '<div class="me-row" data-for="__ver">'
+      + '<span class="tx2"><b>个人工作站</b><i>' + (ver || '网页版 · 打开即最新') + '</i></span>'
+      + '<span class="go">›</span></div></div>';
+
+    page.innerHTML = html;
+    page.onclick = function (e) {
+      var row = e.target.closest ? e.target.closest('.me-row') : null;
+      if (!row) return;
+      var id = row.getAttribute('data-for');
+      if (!id || id === '__ver') return;
+      if (id === 'cdpUpdate' && typeof window.doCheckUpdate === 'function'){
+        try { window.doCheckUpdate(); } catch (err) {}
+        return;
+      }
+      var btn = document.getElementById(id);
+      if (btn) btn.click();
+    };
+  }
+
+  function buildMobileTabs(){
+    if (!mobileToolsOn() || document.getElementById('mShell')) return;
+    var app = document.querySelector('.app');
+    if (!app) return;
+
+    var pages = {};
+    var body = document.createElement('div');
+    body.className = 'm-body';
+
+    TAB_DEF.forEach(function (t) {
+      var p = document.createElement('section');
+      p.className = 'mpage';
+      p.setAttribute('data-p', t.k);
+      body.appendChild(p);
+      pages[t.k] = p;
+    });
+
+    var left = document.querySelector('.col-left');
+    var right = document.querySelector('.col-right');
+    var brand = left && left.querySelector('.brand');
+    var fx = left && left.querySelector('.fx');
+    var calc = left && left.querySelector('.calc');
+    if (brand) pages.fx.appendChild(brand);
+    if (fx) pages.fx.appendChild(fx);
+    if (calc) pages.fx.appendChild(calc);
+
+    var bm = document.querySelector('.bm');
+    if (bm) pages.bm.appendChild(bm);
+
+    var host = document.createElement('div');
+    host.id = 'cdMemoHost';
+    host.className = 'memo-host';
+    pages.memo.appendChild(host);
+
+    buildMePage(pages.me);
+    setTimeout(function () { buildMePage(pages.me); }, 900);
+
+    var nav = document.createElement('nav');
+    nav.className = 'mtab';
+    nav.innerHTML = TAB_DEF.map(function (t) {
+      return '<button class="mtab-i" type="button" data-p="' + t.k + '">'
+        + '<span class="ic">' + t.ic + '</span><span class="tx">' + t.n + '</span></button>';
+    }).join('');
+
+    var shell = document.createElement('div');
+    shell.className = 'm-shell';
+    shell.id = 'mShell';
+    shell.appendChild(body);
+    shell.appendChild(nav);
+    app.appendChild(shell);
+
+    if (left) left.style.display = 'none';
+    if (right) right.style.display = 'none';
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}
+
+    /* 多页面自带「我的」入口，右下角悬浮工具球会压住底部导航，隐藏掉 */
+    hideDock();
+    setTimeout(hideDock, 400);
+    setTimeout(hideDock, 1200);
+    setTimeout(hideDock, 2600);
+
+    nav.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.mtab-i') : null;
+      if (!b) return;
+      switchTab(b.getAttribute('data-p'));
+    });
+
+    switchTab(lsGet(TAB_KEY) || 'fx', true);
+    window.cdSwitchTab = switchTab;
+  }
+
   var setTimer = 0;
   function markSync(r, m){
     syncState.ts = Date.now();
@@ -857,6 +1247,7 @@ window.CLOUD = {
 
   window.addEventListener('DOMContentLoaded', function () {
     buildUI();
+    bindMobileTools();
 
     ['memo.js', 'panel.js', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
