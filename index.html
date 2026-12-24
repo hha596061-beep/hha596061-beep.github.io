@@ -65,6 +65,7 @@
     backdrop-filter:blur(18px);
     -webkit-backdrop-filter:blur(18px);
     overflow:hidden;
+    overflow:clip;
   }
   .card::before{
     content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
@@ -256,7 +257,7 @@
   .bk{
     position:relative;border:1px solid var(--stroke);border-radius:15px;padding:12px 12px 10px;
     background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
-    display:flex;flex-direction:column;gap:8px;transition:.2s;overflow:hidden;min-height:118px;
+    display:flex;flex-direction:column;gap:8px;transition:.2s;overflow:hidden;overflow:clip;min-height:118px;
   }
   .bk:hover{transform:translateY(-2px);border-color:var(--stroke-strong);box-shadow:0 18px 34px -22px rgba(0,0,0,.9);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02))}
   .bk-top{display:flex;align-items:center;gap:9px;min-width:0}
@@ -576,6 +577,7 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
 <script src="plus.js?v=1"></script>
 <script src="config.js?v=20261224j"></script>
 <script src="auth.js?v=4"></script>
+<script src="fix-scroll.js?v=1"></script>
 <script src="sync.js?v=5"></script>
 <script>
 const $ = id => document.getElementById(id);
