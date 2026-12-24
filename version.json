@@ -1,9 +1,9 @@
 {
   "app": "个人工作站",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "versionCode": 3,
-  "publishedAt": "2026-12-24 11:30",
-  "notes": "电脑端更新后自动静默清理旧版本残留（缓存、旧安装包），不弹窗、不影响使用",
+  "publishedAt": "2026-12-24 12:05",
+  "notes": "修复电脑端更新时报 ENOENT 装不上的问题：安装包改存本地目录，文件丢了会自动重下，失败不再弹错误框",
   "android": {
     "version": "1.2.0",
     "versionCode": 3,
@@ -13,15 +13,15 @@
     "minSdk": 23
   },
   "desktop": {
-    "version": "1.2.1",
-    "url": "https://aka.doubaocdn.com/s/W4UQK0ch9i",
-    "sha256": "888d7b8c53324e5d24385bbc95b389b7a6eff64461bbf3a8db8dfb7381602508",
-    "size": 78509145
+    "version": "1.2.2",
+    "url": "https://aka.doubaocdn.com/s/1kvemlosq2",
+    "sha256": "03b44034cb93371523c43ef6e532ebd825f3272cc7483345fa9902fe9c1b5b7b",
+    "size": 78510484
   },
   "desktopPortable": {
-    "version": "1.2.1",
-    "url": "https://aka.doubaocdn.com/s/5hcd6xwfRa",
-    "sha256": "cee72e620885e884b147764ca9c388c86dcbbc5e9d67d4381a1d56ee39f0445b",
-    "size": 78251960
+    "version": "1.2.2",
+    "url": "https://aka.doubaocdn.com/s/tnuH60sFTp",
+    "sha256": "80906930829e2012f89c8fa5a11c9c5fa241b6e4546bc69d10bc1a2cd1ebc6f2",
+    "size": 78253243
   }
 }
