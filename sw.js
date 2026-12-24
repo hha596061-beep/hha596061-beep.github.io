@@ -3,7 +3,7 @@
    离线：回缓存，页面照常能开。
    例外：图标包 icons-data.js 体积大、几乎不变，走缓存优先 + 后台更新，避免每次打开重下。
    只接管同源 GET，Supabase 等跟域请求一律放行。 */
-const V = 'desk-v5';
+const V = 'desk-v6';
 const SHELL = ['./', './index.html', './config.js', './panel.js', './plus.js', './plus2.js', './memo.js', './time.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
