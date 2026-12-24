@@ -1,6 +1,6 @@
-config.js: 62730 -> 62963
+index.html: 65070 -> 65070
 files changed: 1
 config.js len=59931 reload=true authCard=true
 git status:
-M config.js
+M index.html
 ?? .patch_run.mjs
