@@ -53,6 +53,13 @@
   function meta() { return jget(META_KEY, {}) || {}; }
   function seen() { return jget(SEEN_KEY, {}) || {}; }
 
+  /* 时间戳统一转毫秒再比：云端返回 +00:00 格式，本地是 Z 格式，直接比字符串会错 */
+  function ts(s) {
+    if (!s) return 0;
+    var v = Date.parse(s);
+    return isNaN(v) ? 0 : v;
+  }
+
   function say(t) {
     if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} }
   }
@@ -94,16 +101,16 @@
           var cloud = typeof r.payload === 'string' ? r.payload : (r.payload == null ? null : JSON.stringify(r.payload));
           var local = localStorage.getItem(k);
           if (cloud == null) return;
-          var cloudAt = r.updated_at || '';
-          var mine = m[k] || '';
+          var cloudMs = ts(r.updated_at);
+          var mineMs = ts(m[k]);
           if (cloud === local) {
-            if (cloudAt > mine) { m[k] = cloudAt; }
+            if (cloudMs > mineMs) { m[k] = r.updated_at; }
             sn[k] = cloud;
             return;
           }
-          if (!mine || cloudAt > mine) {
+          if (!mineMs || cloudMs > mineMs) {
             try { localStorage.setItem(k, cloud); } catch (e) {}
-            m[k] = cloudAt;
+            m[k] = r.updated_at;
             sn[k] = cloud;
             changed++;
             if (k === 'currency-desk.memo.v1') memoChanged = true;
@@ -187,7 +194,13 @@
     if (timer) return;
     bootstrap();
     timer = setInterval(function () {
-      if (!document.hidden) scan();
+      if (document.hidden) return;
+      scan();
+      if (pending && !busyInput()) {
+        pending = null;
+        say('已同步最新数据，正在刷新…');
+        setTimeout(function () { location.reload(); }, 600);
+      }
     }, SCAN_MS);
     setInterval(function () {
       if (!document.hidden && Date.now() - lastPull > PULL_MS) pull();
