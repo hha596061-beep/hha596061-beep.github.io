@@ -1,6 +1,0 @@
-index.html: 65070 -> 65070
-files changed: 1
-config.js len=59931 reload=true authCard=true
-git status:
-M index.html
-?? .patch_run.mjs
