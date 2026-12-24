@@ -1375,7 +1375,7 @@ window.CLOUD = {
     buildUI();
     bindMobileTools();
 
-    ['memo.js?v=3', 'panel.js', 'time.js'].forEach(function (f) {
+    ['memo.js?v=4', 'panel.js', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;
@@ -1410,6 +1410,10 @@ window.CLOUD = {
       }
 
       if (url.indexOf(base) !== 0) return rawFetch(input, init);
+
+      /* 多设备同步表走登录态（Bearer + RLS），跟书签口令无关：
+         这里必须放行，否则推送失败会被口令弹窗接管、还会被误报成「已存云端」 */
+      if (url.indexOf('/sync_docs') >= 0) return rawFetch(input, init);
 
       var m = ((init && init.method) || 'GET').toUpperCase();
       var saving = (m === 'POST' || m === 'PATCH');

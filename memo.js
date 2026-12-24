@@ -2,6 +2,7 @@
 (function () {
   var NOTE_KEY = 'currency-desk.notes.v1';
   var OLD_MEMO = 'currency-desk.memo.v1';
+  var BAK_KEY = 'currency-desk.notes.bak.v1';
 
   function loadNotes(){
     var arr = [];
@@ -35,10 +36,28 @@
   }
   function saveNotes(arr){
     var ok = false;
+    try {
+      /* 写之前把上一版留一份，被误清空时能一键找回 */
+      var cur = localStorage.getItem(NOTE_KEY) || '';
+      if (cur) {
+        var old = JSON.parse(cur);
+        if (Array.isArray(old) && old.length) {
+          localStorage.setItem(BAK_KEY, JSON.stringify({ at: Date.now(), list: old }));
+        }
+      }
+    } catch (e) {}
     try { localStorage.setItem(NOTE_KEY, JSON.stringify(arr)); ok = true; } catch (e) { ok = false; }
     /* 登录状态：写完立刻推云端，不等定时扫描；推不动就留个标记，联网后自动补 */
     if (ok && loggedIn()) syncCloud();
     return ok;
+  }
+
+  function readBak(){
+    try {
+      var o = JSON.parse(localStorage.getItem(BAK_KEY) || 'null');
+      if (o && Array.isArray(o.list) && o.list.length) return o;
+    } catch (e) {}
+    return null;
   }
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -75,7 +94,10 @@
     + '.cd-note-edit{width:100%;min-height:64px;background:rgba(4,9,18,.6);border:1px solid rgba(55,169,245,.5);border-radius:9px;padding:7px 9px;color:#eaf0fb;font-family:inherit;font-size:12.5px;line-height:1.65;outline:0;resize:vertical}'
     + '.cd-empty{font-size:11.5px;color:#67748c;text-align:center;padding:22px 0;line-height:1.8}'
     + '#cdMemoState{font-size:10.5px;color:#67748c;letter-spacing:.04em;margin-top:10px}'
-    + '#cdMemoState.ok{color:#3ddc97}';
+    + '#cdMemoState.ok{color:#3ddc97}'
+    + '#cdMemoRestore{display:none;margin-top:8px;background:none;border:0;padding:0;font-family:inherit;'
+    +   'font-size:11.5px;color:#3ddc97;text-decoration:underline;cursor:pointer}'
+    + '#cdMemoRestore.on{display:inline-block}';
 
   var els = {};
   var notes = [];
@@ -127,6 +149,11 @@
     else if (cloudState === 'fail') tag = ' · 本机已存，联网后自动补传';
     else tag = cloudTag();
     els.state.textContent = base + tag;
+    if (els.restore) {
+      var bak = readBak();
+      els.restore.classList.toggle('on', !!(bak && !notes.length));
+      if (bak && !notes.length) els.restore.textContent = '恢复上次的 ' + bak.list.length + ' 条备忘';
+    }
   }
 
   function render(){
@@ -262,6 +289,7 @@
       +   '<div class="cd-filter"><input id="cdNoteSearch" type="text" placeholder="筛选备忘…" spellcheck="false"></div>'
       +   '<div class="cd-list" id="cdNoteList"></div>'
       +   '<div id="cdMemoState">共 0 条 · 只在本机</div>'
+      +   '<button id="cdMemoRestore" type="button">恢复上次备份</button>'
       +   '<div class="modal-foot"><button class="btn" id="cdMemoDone">关闭</button></div>'
       + '</div>';
     /* 手机端多页面：直接把备忘录嵌进「备忘」页，不再用全屏遮罩 */
@@ -278,6 +306,16 @@
     els.list = document.getElementById('cdNoteList');
     els.state = document.getElementById('cdMemoState');
     els.search = document.getElementById('cdNoteSearch');
+    els.restore = document.getElementById('cdMemoRestore');
+
+    els.restore.onclick = function () {
+      var bak = readBak();
+      if (!bak) return;
+      notes = bak.list.slice();
+      if (!saveNotes(notes)) say('浏览器存储不可用');
+      render();
+      say('已恢复 ' + notes.length + ' 条备忘');
+    };
 
     document.getElementById('cdNoteAdd').onclick = add;
     document.getElementById('cdMemoDone').onclick = close;

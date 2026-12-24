@@ -1,11 +1,13 @@
-sync.js: 11258 -> 12974
-memo.js: 13473 -> 14699
-config.js: 62967 -> 62961
+sync.js: 12974 -> 16584
+memo.js: 14699 -> 16193
+auth.js: 21157 -> 22262
+config.js: 62961 -> 63234
 index.html: 65070 -> 65070
-files changed: 4
-config.js len=59929 reload=true authCard=true
+files changed: 5
+config.js len=60092 reload=true authCard=true
 git status:
-M config.js
+M auth.js
+ M config.js
  M index.html
  M memo.js
  M sync.js

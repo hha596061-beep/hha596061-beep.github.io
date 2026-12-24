@@ -13,6 +13,7 @@
   var SEEN_KEY = 'currency-desk.sync.seen.v1';
   var OWNER_KEY = 'currency-desk.sync.owner.v1';
   var AT_KEY = 'currency-desk.sync.at.v1';
+  var ERR_KEY = 'currency-desk.sync.err.v1';
   var PULL_MS = 20000;
   var SCAN_MS = 3000;
 
@@ -25,6 +26,9 @@
     'currency-desk.notes.v1',
     'currency-desk.removed-shared.v1'
   ];
+
+  var MEMO_KEYS = ['currency-desk.notes.v1', 'currency-desk.memo.v1'];
+  var KEY_LABEL = { 'currency-desk.notes.v1': '备忘' };
 
   var pulling = false;
   var pushing = false;
@@ -146,6 +150,20 @@
           }
           /* 本机这条还有没推上去的改动（和上次同步基线不一样）：先别拿云端盖掉，等推送完成 */
           if (sn[k] !== undefined && sn[k] !== local && local != null) return;
+          /* 最后一道闸：云端是空的、本机还有内容，说明本机那次根本没写进云，
+             不能反过来把本机清空（宁可在本机多留一份，也不让人丢内容） */
+          if (MEMO_KEYS.indexOf(k) >= 0 && local) {
+            try {
+              var lArr = JSON.parse(local);
+              var cArr = JSON.parse(cloud);
+              if (Array.isArray(lArr) && Array.isArray(cArr) && lArr.length > 0 && cArr.length === 0) {
+                /* 清掉这条基线，下一轮扫描会重新推一次，直到云端真的有内容为止 */
+                try { var sn3 = seen(); delete sn3[k]; jset(SEEN_KEY, sn3); } catch (e) {}
+                say('备忘还没上云，已先留在本机，稍后自动重试');
+                return;
+              }
+            } catch (e) {}
+          }
           if (!mineMs || cloudMs > mineMs) {
             /* 备忘首次同步：两台设备可能各有一条没上过云，做成并集再推，避免一边被覆盖掉 */
             if (!mineMs && k === 'currency-desk.notes.v1' && local != null) {
@@ -192,8 +210,7 @@
   }
 
   var MEMO_KEYS = ['currency-desk.notes.v1', 'currency-desk.memo.v1'];
-  function afterPull(keys) {
-    var hasMemo = false;
+  function afterPull(keys) {    var hasMemo = false;
     var onlyMemo = true;
     (keys || []).forEach(function (k) {
       if (MEMO_KEYS.indexOf(k) >= 0) hasMemo = true; else onlyMemo = false;
@@ -257,8 +274,13 @@
       jset(SEEN_KEY, sn2);
       jset(META_KEY, m);
       jset(AT_KEY, Date.now());
+      try { localStorage.removeItem(ERR_KEY); } catch (e) {}
       return true;
-    }).catch(function () { return false; })
+    }).catch(function (e) {
+      /* 把失败原因留下来，界面上能说清是权限、登录过期还是网络 */
+      try { localStorage.setItem(ERR_KEY, String(e && e.message ? e.message : e).slice(0, 200)); } catch (x) {}
+      return false;
+    })
       .then(function (ok) { pushing = false; pushPromise = null; return ok; });
     return pushPromise;
   }
@@ -350,10 +372,49 @@
     if (sess()) start(); else stop();
   });
 
+  /* 同步自检：把登录态、云端记录、写入通路一次性问清楚，结果显示在账号弹框里 */
+  function diag() {
+    var s = sess();
+    var c = cfg();
+    if (!s) return Promise.resolve('当前没有登录，先登录再来检查。');
+    var out = [];
+    var exp = s.expires_at || (s.at ? s.at + 3600e3 : 0);
+    out.push('登录票据：' + (s.access_token ? '有' : '无')
+      + (exp ? '，剩余约 ' + Math.max(0, Math.round((exp - Date.now()) / 60000)) + ' 分钟' : ''));
+    out.push('账号：' + (s.email || s.uid || '(未知)'));
+    var base = c.url + '/rest/v1/' + TB;
+    var h = { apikey: c.key, Authorization: 'Bearer ' + s.access_token };
+
+    return fetch(base + '?select=doc_key,updated_at', { cache: 'no-store', headers: h })
+      .then(function (r) { return r.text().then(function (t) { return { st: r.status, t: t }; }); })
+      .then(function (res) {
+        if (res.st !== 200) { out.push('读取云端：HTTP ' + res.st + ' · ' + res.t.slice(0, 140)); return out.join('\n'); }
+        var rows = [];
+        try { rows = JSON.parse(res.t) || []; } catch (e) {}
+        out.push('云端记录：' + rows.length + ' 条'
+          + (rows.length ? '（' + rows.map(function (x) { return String(x.doc_key).replace('currency-desk.', ''); }).join('、') + '）' : ''));
+        return fetch(base + '?on_conflict=user_id,doc_key', {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, h),
+          body: JSON.stringify([{ doc_key: '__selftest__', payload: 'ok', updated_at: new Date().toISOString() }])
+        }).then(function (r2) {
+          return r2.text().then(function (t2) {
+            out.push('写入测试：HTTP ' + r2.status + (t2 ? ' · ' + t2.slice(0, 160) : ' · 成功'));
+            if (!r2.ok) return out.join('\n');
+            return fetch(base + '?doc_key=eq.__selftest__', { method: 'DELETE', headers: h })
+              .then(function () { out.push('测试行已清理'); return out.join('\n'); })
+              .catch(function () { return out.join('\n'); });
+          });
+        });
+      })
+      .catch(function (e) { out.push('网络失败：' + (e && e.message ? e.message : e)); return out.join('\n'); });
+  }
+
   window.cdSync = {
     pull: pull,
     push: scan,
     syncNow: syncNow,
+    diag: diag,
     start: start,
     stop: stop,
     keys: KEYS.slice()

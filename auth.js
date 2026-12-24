@@ -198,6 +198,9 @@
       'cursor:pointer;font-family:inherit;padding:7px 0}',
       '#cdAuthMask .lnk:hover{color:#cfe8ff}',
       '#cdAuthMask .lnk.warn{color:#ff9d9d}',
+      '#cdAuthMask .diag{margin:6px 0 2px;padding:11px 13px;border-radius:11px;background:rgba(0,0,0,.34);',
+      'border:1px solid rgba(255,255,255,.1);color:#c9d8ec;font-size:11.5px;line-height:1.7;',
+      'white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}',
       '#cdAuthMask .tip{min-height:16px;margin-top:12px;font-size:12px;line-height:1.5;color:#f0b46a;opacity:0;transition:.15s}',
       '#cdAuthMask .tip.on{opacity:1}',
       '#cdAuthMask .bar{margin:0 0 14px;padding:10px 13px;border-radius:11px;font-size:12px;line-height:1.6;',
@@ -261,6 +264,8 @@
         + '<button class="out" id="cdAuthOut" type="button">退出登录</button>'
         + '</div>'
         + '<button class="lnk" type="button" data-act="switch">切换账号</button>'
+        + '<button class="lnk" type="button" data-act="diag">同步自检</button>'
+        + '<pre class="diag" id="cdAuthDiag" hidden></pre>'
         + '<div class="note">退出后这台设备回到只用本机的状态，云端数据不会丢。</div>'
         + '</div>';
     } else {
@@ -308,6 +313,23 @@
           sb.disabled = false;
           sb.textContent = '立即同步';
           sn.textContent = '同步失败，检查网络或重新登录';
+        });
+      });
+
+      var dg = mask.querySelector('[data-act="diag"]');
+      var dgBox = mask.querySelector('#cdAuthDiag');
+      dg.addEventListener('click', function () {
+        if (!window.cdSync || !window.cdSync.diag) {
+          dgBox.hidden = false;
+          dgBox.textContent = '同步模块还没加载好，刷新页面再试';
+          return;
+        }
+        dgBox.hidden = false;
+        dgBox.textContent = '正在检查…';
+        window.cdSync.diag().then(function (txt) {
+          dgBox.textContent = txt;
+        }).catch(function (e) {
+          dgBox.textContent = '检查失败：' + (e && e.message ? e.message : e);
         });
       });
 
