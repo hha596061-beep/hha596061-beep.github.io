@@ -1,15 +1,15 @@
 {
-  "version": "1.3.0",
-  "versionCode": 7,
-  "publishedAt": "2026-12-24 15:16",
-  "notes": "修掉手机端在汇率页往上滑到计算器时被误判成下拉刷新、整页重载的问题，手势刷新已关闭，页面只在点刷新时更新。",
+  "version": "1.3.1",
+  "versionCode": 8,
+  "publishedAt": "2026-12-24 15:47",
+  "notes": "彻底移除下拉刷新控件：汇率页往上滑到计算器不再被误判成下拉刷新整页重载，手势只做滚动，刷新仍走页面上的刷新按钮与定时更新。",
   "android": {
-    "version": "1.3.0",
-    "versionCode": 7,
-    "url": "https://aka.doubaocdn.com/s/2zNbeieZRa",
-    "sha256": "c7f73c616cc05c0079ba6c03551112d011f759136a8b3c1fe72072b86ea02c1f",
-    "size": 2467732,
-    "notes": "修掉手机端在汇率页往上滑到计算器时被误判成下拉刷新、整页重载的问题。"
+    "version": "1.3.1",
+    "versionCode": 8,
+    "url": "https://aka.doubaocdn.com/s/URmjfdoIiz",
+    "sha256": "e362e037985798730cf51da8ac39e4458315b4d75c3cbc185992768891261c7f",
+    "size": 2467538,
+    "notes": "彻底移除下拉刷新控件，上滑滚动不再误触发整页重载。"
   },
   "desktop": {
     "version": "1.2.3",
