@@ -17,11 +17,28 @@
       return n;
     });
   }
+  var cloudState = 'off';          /* off 未动过 / pending 上传中 / ok 已上云 / fail 只在本机 */
+  function loggedIn(){
+    try {
+      var s = JSON.parse(localStorage.getItem('currency-desk.auth.v1') || 'null');
+      return !!(s && s.access_token);
+    } catch (e) { return false; }
+  }
+  function syncCloud(){
+    if (!window.cdSync || !window.cdSync.syncNow) return;
+    cloudState = 'pending';
+    paintState();
+    window.cdSync.syncNow().then(function (ok) {
+      cloudState = ok ? 'ok' : 'fail';
+      paintState();
+    }).catch(function () { cloudState = 'fail'; paintState(); });
+  }
   function saveNotes(arr){
-    try { localStorage.setItem(NOTE_KEY, JSON.stringify(arr)); } catch (e) { return false; }
-    /* 登录状态下改完立刻上云，不等定时扫描，换设备才能及时看到 */
-    try { if (window.cdSync && window.cdSync.push) window.cdSync.push(); } catch (e) {}
-    return true;
+    var ok = false;
+    try { localStorage.setItem(NOTE_KEY, JSON.stringify(arr)); ok = true; } catch (e) { ok = false; }
+    /* 登录状态：写完立刻推云端，不等定时扫描；推不动就留个标记，联网后自动补 */
+    if (ok && loggedIn()) syncCloud();
+    return ok;
   }
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -97,6 +114,21 @@
     return ' · 只在本机';
   }
 
+  function paintState(){
+    if (!els.state) return;
+    els.state.classList.remove('ok');
+    var pinned = notes.filter(function (n) { return n.pin; }).length;
+    var base = query.trim()
+      ? ('筛出 ' + visible().length + ' / ' + notes.length + ' 条')
+      : ('共 ' + notes.length + ' 条' + (pinned ? (' · 置顶 ' + pinned) : ''));
+    var tag;
+    if (cloudState === 'pending') tag = ' · 正在上传云端…';
+    else if (cloudState === 'ok') { tag = ' · 已存云端'; els.state.classList.add('ok'); }
+    else if (cloudState === 'fail') tag = ' · 本机已存，联网后自动补传';
+    else tag = cloudTag();
+    els.state.textContent = base + tag;
+  }
+
   function render(){
     if (!els.list) return;
     var list = visible();
@@ -116,13 +148,7 @@
           + '</div></div>';
       }).join('');
     }
-    var pinned = notes.filter(function (n) { return n.pin; }).length;
-    els.state.classList.remove('ok');
-    if (query.trim()) {
-      els.state.textContent = '筛出 ' + list.length + ' / ' + notes.length + ' 条' + cloudTag();
-    } else {
-      els.state.textContent = '共 ' + notes.length + ' 条' + (pinned ? (' · 置顶 ' + pinned) : '') + cloudTag();
-    }
+    paintState();
   }
 
   function add(){
@@ -133,9 +159,7 @@
     els.input.value = '';
     pendingDel = null;
     render();
-    els.state.classList.add('ok');
-    els.state.textContent = '已保存 · 共 ' + notes.length + ' 条' + cloudTag();
-    say('已添加一条备忘');
+    say(loggedIn() ? '已保存，正在上传云端' : '已保存到本机');
   }
 
   function togglePin(id){
@@ -200,6 +224,8 @@
     els.mask.classList.add('show');
     render();
     setTimeout(function () { els.input.focus(); }, 60);
+    /* 打开就对准云端：先补传本机改动，再把云端最新拉下来 */
+    if (loggedIn()) syncCloud();
   }
   function close(){ els.mask.classList.remove('show'); }
 
@@ -208,6 +234,12 @@
     window.cdMemoRefresh = function () {
       notes = loadNotes();
       render();
+    };
+    /* 切到备忘页时用：重读 + 顺带对准云端 */
+    window.cdMemoSync = function () {
+      notes = loadNotes();
+      render();
+      if (loggedIn()) syncCloud();
     };
   } catch (e) {}
 
@@ -252,7 +284,9 @@
     if (memoHost){
       var doneBtn = document.getElementById('cdMemoDone');
       if (doneBtn) doneBtn.style.display = 'none';
+      notes = loadNotes();
       render();
+      if (loggedIn()) syncCloud();
     }
     els.input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); }

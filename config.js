@@ -1123,8 +1123,8 @@ window.CLOUD = {
     var btns = document.querySelectorAll('.mtab-i');
     for (i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-p') === k);
     lsSet(TAB_KEY, k);
-    if (k === 'memo' && typeof window.cdMemoRefresh === 'function'){
-      try { window.cdMemoRefresh(); } catch (e) {}
+    if (k === 'memo' && typeof window.cdMemoSync === 'function'){
+      try { window.cdMemoSync(); } catch (e) {}
     }
     if (k === 'me'){
       try {
@@ -1375,7 +1375,7 @@ window.CLOUD = {
     buildUI();
     bindMobileTools();
 
-    ['memo.js?v=2', 'panel.js', 'time.js'].forEach(function (f) {
+    ['memo.js?v=3', 'panel.js', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;

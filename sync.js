@@ -118,11 +118,14 @@
   }
 
   /* ---------- 拉取 ---------- */
+  var pullPromise = null;
   function pull() {
-    if (pulling || !sess()) return Promise.resolve(0);
+    if (!sess()) return Promise.resolve(0);
+    /* 同一时刻只跑一次，调用方拿到的都是这一次的结果（打开备忘弹层时要等得到） */
+    if (pulling) return pullPromise || Promise.resolve(0);
     pulling = true;
     lastPull = Date.now();
-    return api(TB + '?select=doc_key,payload,updated_at', { method: 'GET', headers: {} })
+    pullPromise = api(TB + '?select=doc_key,payload,updated_at', { method: 'GET', headers: {} })
       .then(function (rows) {
         var m = meta();
         var sn = seen();
@@ -141,6 +144,8 @@
             sn[k] = cloud;
             return;
           }
+          /* 本机这条还有没推上去的改动（和上次同步基线不一样）：先别拿云端盖掉，等推送完成 */
+          if (sn[k] !== undefined && sn[k] !== local && local != null) return;
           if (!mineMs || cloudMs > mineMs) {
             /* 备忘首次同步：两台设备可能各有一条没上过云，做成并集再推，避免一边被覆盖掉 */
             if (!mineMs && k === 'currency-desk.notes.v1' && local != null) {
@@ -168,7 +173,8 @@
         return changed;
       })
       .catch(function () { return 0; })
-      .then(function (n) { pulling = false; return n; });
+      .then(function (n) { pulling = false; pullPromise = null; return n; });
+    return pullPromise;
   }
 
   function busyInput() {
@@ -215,9 +221,12 @@
     setTimeout(function () { location.reload(); }, 600);
   }
 
-  /* ---------- 推送 ---------- */
+  /* ---------- 推送 ----------
+     返回 Promise<boolean>：true 表示本机改动已经在云上了（含本来就没改动的空推） */
+  var pushPromise = null;
   function scan() {
-    if (pushing || !sess()) return;
+    if (!sess()) return Promise.resolve(false);
+    if (pushing) return pushPromise || Promise.resolve(false);
     var sn = seen();
     var m = meta();
     var rows = [];
@@ -226,11 +235,13 @@
       var v = localStorage.getItem(k);
       if (v == null) return;
       if (sn[k] === v) return;
+      /* 新设备/新账号第一次同步：本机空数据不能拿去覆盖云端，否则云上内容会被清空 */
+      if (v === '[]' && sn[k] === undefined) return;
       rows.push({ doc_key: k, payload: v, updated_at: now });
     });
-    if (!rows.length) return;
+    if (!rows.length) return Promise.resolve(true);
     pushing = true;
-    api(TB + '?on_conflict=user_id,doc_key', {
+    pushPromise = api(TB + '?on_conflict=user_id,doc_key', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -246,7 +257,28 @@
       jset(SEEN_KEY, sn2);
       jset(META_KEY, m);
       jset(AT_KEY, Date.now());
-    }).catch(function () {}).then(function () { pushing = false; });
+      return true;
+    }).catch(function () { return false; })
+      .then(function (ok) { pushing = false; pushPromise = null; return ok; });
+    return pushPromise;
+  }
+
+  /* 对准云端：
+     - 这个账号在本机还没同步过：先拉（拉的时候对备忘做并集），再推
+     - 已经同步过：先推本机改动，确认上云成功再拉，避免云端旧版本盖掉刚写的内容 */
+  function syncNow() {
+    if (!sess()) return Promise.resolve(false);
+    var fresh = !Object.keys(seen()).length;
+    if (fresh) {
+      return pull()
+        .then(function () { return scan(); })
+        .then(function (ok) { return !!ok; })
+        .catch(function () { return false; });
+    }
+    return scan().then(function (pushed) {
+      if (!pushed) return false;
+      return pull().then(function () { return true; });
+    }).catch(function () { return false; });
   }
 
   /* ---------- 换账号隔离 ----------
@@ -321,6 +353,7 @@
   window.cdSync = {
     pull: pull,
     push: scan,
+    syncNow: syncNow,
     start: start,
     stop: stop,
     keys: KEYS.slice()
