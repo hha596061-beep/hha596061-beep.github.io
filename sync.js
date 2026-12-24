@@ -1,0 +1,225 @@
+/* 多设备同步：登录后把 收藏 / 标签 / 备忘 / 排序 / 常用 上云并双向同步
+   规则：
+   - 只有登录后才工作，未登录一切照旧只在本机
+   - 首次同步某类数据：云端有就下载，云端没有就上传本机（不会互相覆盖）
+   - 之后按服务端 updated_at 后写胜，20 秒拉一次，本地改动 3 秒内推上去
+   - 拉下来有新内容时：备忘走热刷新，其它键重载页面（避开正在输入/弹层打开） */
+(function () {
+  if (window.cdSync) return;
+
+  var TB = 'sync_docs';
+  var AUTH_KEY = 'currency-desk.auth.v1';
+  var META_KEY = 'currency-desk.sync.meta.v1';
+  var SEEN_KEY = 'currency-desk.sync.seen.v1';
+  var PULL_MS = 20000;
+  var SCAN_MS = 3000;
+
+  var KEYS = [
+    'currency-desk.bookmarks.v2',
+    'currency-desk.tags.v1',
+    'currency-desk.memo.v1',
+    'currency-desk.order.v1',
+    'currency-desk.favs.v1',
+    'currency-desk.notes.v1',
+    'currency-desk.removed-shared.v1'
+  ];
+
+  var pulling = false;
+  var pushing = false;
+  var lastPull = 0;
+  var pending = null;
+  var timer = null;
+
+  function cfg() {
+    var c = window.CLOUD || {};
+    return { url: String(c.url || '').replace(/\/+$/, ''), key: String(c.key || '') };
+  }
+
+  function sess() {
+    try {
+      var o = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+      if (!o || !o.access_token) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function jget(k, d) {
+    try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; }
+  }
+  function jset(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  function meta() { return jget(META_KEY, {}) || {}; }
+  function seen() { return jget(SEEN_KEY, {}) || {}; }
+
+  function say(t) {
+    if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} }
+  }
+
+  function api(path, opts) {
+    var c = cfg();
+    var s = sess();
+    if (!c.url || !c.key || !s) return Promise.reject(new Error('未登录'));
+    var h = Object.assign({
+      apikey: c.key,
+      Authorization: 'Bearer ' + s.access_token
+    }, (opts && opts.headers) || {});
+    return fetch(c.url + '/rest/v1/' + path, Object.assign({ cache: 'no-store' }, opts, { headers: h }))
+      .then(function (r) {
+        if (r.status === 401 && window.cdAuth) {
+          return window.cdAuth.refresh().then(function () { return api(path, opts); });
+        }
+        if (!r.ok) {
+          return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); });
+        }
+        return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
+      });
+  }
+
+  /* ---------- 拉取 ---------- */
+  function pull() {
+    if (pulling || !sess()) return Promise.resolve(0);
+    pulling = true;
+    lastPull = Date.now();
+    return api(TB + '?select=doc_key,payload,updated_at', { method: 'GET', headers: {} })
+      .then(function (rows) {
+        var m = meta();
+        var sn = seen();
+        var changed = 0;
+        var memoChanged = false;
+        (rows || []).forEach(function (r) {
+          var k = r.doc_key;
+          if (KEYS.indexOf(k) < 0) return;
+          var cloud = typeof r.payload === 'string' ? r.payload : (r.payload == null ? null : JSON.stringify(r.payload));
+          var local = localStorage.getItem(k);
+          if (cloud == null) return;
+          var cloudAt = r.updated_at || '';
+          var mine = m[k] || '';
+          if (cloud === local) {
+            if (cloudAt > mine) { m[k] = cloudAt; }
+            sn[k] = cloud;
+            return;
+          }
+          if (!mine || cloudAt > mine) {
+            try { localStorage.setItem(k, cloud); } catch (e) {}
+            m[k] = cloudAt;
+            sn[k] = cloud;
+            changed++;
+            if (k === 'currency-desk.memo.v1') memoChanged = true;
+          }
+        });
+        jset(META_KEY, m);
+        jset(SEEN_KEY, sn);
+        if (changed) afterPull(changed, memoChanged);
+        return changed;
+      })
+      .catch(function () { return 0; })
+      .then(function (n) { pulling = false; return n; });
+  }
+
+  function busyInput() {
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    var marks = ['#cdMemoMask', '#cdRestoreMask', '#cdAuthMask', '#cdUpdMask', '#cdCityPop'];
+    for (var i = 0; i < marks.length; i++) {
+      var el = document.querySelector(marks[i]);
+      if (el && (el.classList.contains('on') || el.classList.contains('show') || !el.hidden)) {
+        if (el.id === 'cdCityPop' && el.hidden) continue;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function afterPull(n, memoChanged) {
+    if (memoChanged && typeof window.cdMemoRefresh === 'function') {
+      try { window.cdMemoRefresh(); } catch (e) {}
+    }
+    if (busyInput()) { pending = true; return; }
+    if (memoChanged && n === 1) { say('备忘已同步'); return; }
+    say('已同步最新数据，正在刷新…');
+    setTimeout(function () { location.reload(); }, 900);
+  }
+
+  /* ---------- 推送 ---------- */
+  function scan() {
+    if (pushing || !sess()) return;
+    var sn = seen();
+    var m = meta();
+    var rows = [];
+    var now = new Date().toISOString();
+    KEYS.forEach(function (k) {
+      var v = localStorage.getItem(k);
+      if (v == null) return;
+      if (sn[k] === v) return;
+      rows.push({ doc_key: k, payload: v, updated_at: now });
+    });
+    if (!rows.length) return;
+    pushing = true;
+    api(TB + '?on_conflict=user_id,doc_key', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(rows)
+    }).then(function () {
+      var sn2 = seen();
+      rows.forEach(function (r) {
+        sn2[r.doc_key] = r.payload;
+        m[r.doc_key] = r.updated_at;
+      });
+      jset(SEEN_KEY, sn2);
+      jset(META_KEY, m);
+    }).catch(function () {}).then(function () { pushing = false; });
+  }
+
+  /* ---------- 首登：把本机独有、云端没有的也推上去 ---------- */
+  function bootstrap() {
+    if (!sess()) return Promise.resolve();
+    return pull().then(function () {
+      scan();
+    });
+  }
+
+  function start() {
+    if (timer) return;
+    bootstrap();
+    timer = setInterval(function () {
+      if (!document.hidden) scan();
+    }, SCAN_MS);
+    setInterval(function () {
+      if (!document.hidden && Date.now() - lastPull > PULL_MS) pull();
+    }, PULL_MS);
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    if (!sess()) return;
+    scan();
+    if (Date.now() - lastPull > 5000) pull();
+    if (pending) { pending = null; if (!busyInput()) setTimeout(function () { location.reload(); }, 400); }
+  });
+  window.addEventListener('focus', function () {
+    if (sess() && Date.now() - lastPull > 8000) pull();
+  });
+
+  window.addEventListener('cd-auth', function () {
+    if (sess()) start(); else stop();
+  });
+
+  window.cdSync = {
+    pull: pull,
+    push: scan,
+    start: start,
+    stop: stop,
+    keys: KEYS.slice()
+  };
+
+  if (sess()) start();
+})();
