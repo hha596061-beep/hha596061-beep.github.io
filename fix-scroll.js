@@ -1,4 +1,4 @@
-/* fix-scroll.js — 滚动与弹框的兜底修复（v2，2026-12-24）
+/* fix-scroll.js — 滚动与弹框的兜底修复（v3，2026-12-24）
 
    问题一：卡片容器用 overflow:hidden 做圆角裁剪。Chromium 会把这种元素当成滚动容器，
    手指或滚轮落在卡片上时滚动被它吞掉，父级滚动区一动不动 —— 表现就是手机端「汇率页滑不动」。
@@ -26,6 +26,11 @@
 
     /* 标签条：横向仍可拖，纵向手势交给页面 */
     '#tagBar{touch-action:pan-x}',
+
+    /* 通用弹框：内容比屏幕高时（横屏、小屏、键盘弹出）能滚，短内容仍居中 */
+    '.mask{align-items:flex-start!important;overflow-y:auto!important;',
+    'overscroll-behavior:contain;-webkit-overflow-scrolling:touch}',
+    '.mask>.modal{margin:auto!important}',
 
     /* 账号弹框：长内容可滚，短内容居中 */
     '#cdAuthMask{align-items:flex-start!important;overflow-y:auto!important;',
