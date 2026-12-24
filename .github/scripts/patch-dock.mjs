@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 const SRC = 'https://aka.doubaocdn.com/s/Iv6UEFfI8A'
 const name = '.patch_run.mjs'
+console.log('loader v2 start')
 try {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), 90000)
