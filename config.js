@@ -1104,6 +1104,74 @@ window.CLOUD = {
     }
   }
 
+  /* ——— 检查更新：App 内走原生 checkUpdate，网页版直接查 version.json 并弹深色卡片 ——— */
+  function ensureUpdStyle(){
+    if (document.getElementById('cdUpdStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'cdUpdStyle';
+    st.textContent = [
+      '#cdUpdMask{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;',
+      'background:rgba(4,7,13,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:.2s}',
+      '#cdUpdMask.on{opacity:1}',
+      '#cdUpdMask .bx{width:min(88vw,340px);border-radius:20px;padding:20px 20px 16px;',
+      'background:linear-gradient(180deg,#121a2b,#0d1421);border:1px solid rgba(255,255,255,.12);',
+      'box-shadow:0 30px 70px -30px #000,inset 0 1px 0 rgba(255,255,255,.08);color:#eaf0fb;',
+      'transform:translateY(8px) scale(.98);transition:.22s}',
+      '#cdUpdMask.on .bx{transform:none}',
+      '#cdUpdMask h4{margin:0 0 6px;font-size:16px;font-weight:700}',
+      '#cdUpdMask .l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;',
+      'color:#9fb0c8;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08)}',
+      '#cdUpdMask .l b{color:#dfe8f6;font-weight:600}',
+      '#cdUpdMask .n{margin:12px 0 14px;font-size:12.5px;line-height:1.65;color:#c3d0e2}',
+      '#cdUpdMask .ok{width:100%;height:42px;border-radius:12px;border:1px solid rgba(61,220,151,.45);',
+      'background:rgba(61,220,151,.14);color:#3ddc97;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function showUpdateCard(info, cur){
+    ensureUpdStyle();
+    var old = document.getElementById('cdUpdMask');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var ver = (info && info.version) ? String(info.version) : '';
+    var at = (info && info.publishedAt) ? String(info.publishedAt) : '';
+    var note = (info && info.notes) ? String(info.notes) : '';
+    var same = !!(cur && ver && cur === ver);
+    var title = !cur ? (ver ? '最新版本 v' + escHtml(ver) : '检查更新')
+              : (same ? '已是最新版本' : (ver ? '发现新版本 v' + escHtml(ver) : '检查更新'));
+    var mask = document.createElement('div');
+    mask.id = 'cdUpdMask';
+    mask.innerHTML =
+      '<div class="bx">'
+      + '<h4>' + title + '</h4>'
+      + (cur ? '<div class="l"><span>当前版本</span><b>v' + escHtml(cur) + '</b></div>' : '')
+      + (ver ? '<div class="l"><span>' + (cur ? '最新版本' : '线上版本') + '</span><b>v' + escHtml(ver) + '</b></div>' : '')
+      + (at ? '<div class="l"><span>最近发布</span><b>' + escHtml(at) + '</b></div>' : '')
+      + (note ? '<div class="n">' + escHtml(note) + '</div>'
+              : '<div class="n">网页版每次打开都会自动拉取最新文件，无需手动安装。</div>')
+      + '<button class="ok" type="button">好</button></div>';
+    document.body.appendChild(mask);
+    requestAnimationFrame(function () { mask.classList.add('on'); });
+    function close(){
+      mask.classList.remove('on');
+      setTimeout(function () { if (mask.parentNode) mask.parentNode.removeChild(mask); }, 220);
+    }
+    mask.querySelector('.ok').addEventListener('click', close);
+    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+  }
+
+  function checkUpdateSelf(){
+    var a = window.deskws || window.DeskWSApp;
+    if (a && typeof a.checkUpdate === 'function') { try { a.checkUpdate(); return; } catch (e) {} }
+    var cur = '';
+    try { if (window.deskws && window.deskws.appVersion) cur = String(window.deskws.appVersion() || ''); } catch (e) {}
+    say('正在检查更新…');
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (v) { showUpdateCard(v, cur); })
+      .catch(function () { say('检查失败，请稍后再试'); });
+  }
+
   function buildMePage(page){
     var items = [
       { id: 'cdPush', h: '数据', t: '推本机到云端', s: '把只在本机的收藏发布到云端' },
@@ -1115,7 +1183,8 @@ window.CLOUD = {
     ];
     var groups = {}, order = [];
     items.forEach(function (it) {
-      if (!document.getElementById(it.id)) return;
+      /* 「检查更新」是自带能力，不依赖 plus.js 是否加载 */
+      if (it.id !== 'cdpUpdate' && !document.getElementById(it.id)) return;
       if (!groups[it.h]) { groups[it.h] = []; order.push(it.h); }
       groups[it.h].push(it);
     });
@@ -1146,8 +1215,11 @@ window.CLOUD = {
       if (!row) return;
       var id = row.getAttribute('data-for');
       if (!id || id === '__ver') return;
-      if (id === 'cdpUpdate' && typeof window.doCheckUpdate === 'function'){
-        try { window.doCheckUpdate(); } catch (err) {}
+      if (id === 'cdpUpdate'){
+        if (typeof window.doCheckUpdate === 'function') {
+          try { window.doCheckUpdate(); return; } catch (err) {}
+        }
+        checkUpdateSelf();
         return;
       }
       var btn = document.getElementById(id);
