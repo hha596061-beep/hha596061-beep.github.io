@@ -50,5 +50,20 @@ if (s.indexOf('function doCheckUpdate') < 0) {
   console.log('doCheckUpdate already present')
 }
 
+/* 3) 浏览器里点「检查更新」→ 直接给出可下载的安装包（App 更新器坏掉时的兜底通道） */
+const OLD_TIP = "    tip('网页版打开即最新；App 最新版 v' + (v.version || '') + '，可在应用内更新');"
+const NEW_TIP =
+  "    var _m = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''), _t = _m ? (v.android || null) : (v.desktop || null); " +
+  "if (_t && _t.url) { if (confirm('最新 App 版本 v' + (_t.version || '') + '，点「确定」开始下载安装包')) { window.location.href = _t.url; } } " +
+  "else { tip('网页版打开即最新'); }"
+if (s.indexOf(OLD_TIP) >= 0) {
+  s = s.replace(OLD_TIP, NEW_TIP)
+  console.log('download fallback added')
+} else if (s.indexOf('_t.url') >= 0) {
+  console.log('download fallback already present')
+} else {
+  console.log('WARN: tip line not found')
+}
+
 fs.writeFileSync(FILE, s)
 console.log('plus.js', before, '->', s.length)
