@@ -1,0 +1,33 @@
+name: Patch IME (pass input)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/scripts/patch-ime.mjs'
+      - '.github/workflows/patch-ime.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Patch
+        run: node .github/scripts/patch-ime.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "desk-bot"
+          git config user.email "desk-bot@users.noreply.github.com"
+          git add config.js index.html
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "fix(ime): 口令框改用 text + 圆点遮蔽，安卓第三方输入法可用"
+            git push
+          fi
