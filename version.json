@@ -1,9 +1,9 @@
 {
   "app": "个人工作站",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "versionCode": 3,
-  "publishedAt": "2026-12-24 11:05",
-  "notes": "工具栏「添加到桌面」改为「检查更新」：手机和电脑上点一下就能检查并安装新版",
+  "publishedAt": "2026-12-24 11:30",
+  "notes": "电脑端更新后自动静默清理旧版本残留（缓存、旧安装包），不弹窗、不影响使用",
   "android": {
     "version": "1.2.0",
     "versionCode": 3,
@@ -13,15 +13,15 @@
     "minSdk": 23
   },
   "desktop": {
-    "version": "1.2.0",
-    "url": "https://aka.doubaocdn.com/s/45d8hng3V5",
-    "sha256": "c6a1e1cbba1af0cedd53358c880681d4446846db0749c63e8b6e20a3e285a17a",
-    "size": 78507729
+    "version": "1.2.1",
+    "url": "https://aka.doubaocdn.com/s/W4UQK0ch9i",
+    "sha256": "888d7b8c53324e5d24385bbc95b389b7a6eff64461bbf3a8db8dfb7381602508",
+    "size": 78509145
   },
   "desktopPortable": {
-    "version": "1.2.0",
-    "url": "https://aka.doubaocdn.com/s/YVfwpFMcVT",
-    "sha256": "d3fb3c2ad7c1af3cb303dd75c7f3b9e11186ce18a603ac281043f329924de3b3",
-    "size": 78250513
+    "version": "1.2.1",
+    "url": "https://aka.doubaocdn.com/s/5hcd6xwfRa",
+    "sha256": "cee72e620885e884b147764ca9c388c86dcbbc5e9d67d4381a1d56ee39f0445b",
+    "size": 78251960
   }
 }
