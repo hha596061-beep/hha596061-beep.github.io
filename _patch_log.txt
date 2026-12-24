@@ -1,10 +1,1 @@
-auth.js: try1 TypeError fetch failed
-auth.js: try2 TypeError fetch failed
-auth.js: 15149 -> 15161
-index.html: 65070 -> 65070
-files changed: 2
-auth.js len=14307 maxlen12=true hard6=false
-index.html len=62551 authv=true
-git status:
-M auth.js
- M index.html
+patch-dock: no-op (nothing to sync from v5)
