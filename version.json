@@ -1,0 +1,27 @@
+{
+  "app": "个人工作站",
+  "version": "1.1.0",
+  "versionCode": 2,
+  "publishedAt": "2026-12-24 10:50",
+  "notes": "新增应用内检查更新：手机端启动自动检查更新，电脑端「帮助 → 检查更新」（Ctrl+U）",
+  "android": {
+    "version": "1.1.0",
+    "versionCode": 2,
+    "url": "https://aka.doubaocdn.com/s/S5qiG53KRs",
+    "sha256": "eec0789774cc53cbd438c10af477af5e5cdd2343de0782589c0df506cb7553b5",
+    "size": 2500000,
+    "minSdk": 23
+  },
+  "desktop": {
+    "version": "1.1.0",
+    "url": "https://aka.doubaocdn.com/s/Hdr3KJUSQ8",
+    "sha256": "0c357b0ffd1db0070c84582343c7ab802be1bf7761ea54fbb427e332d8b202a7",
+    "size": 78507458
+  },
+  "desktopPortable": {
+    "version": "1.1.0",
+    "url": "https://aka.doubaocdn.com/s/PGvNzHWbgO",
+    "sha256": "0e2e73599419a4ad34b7966ff9ce79068f61a12e4dc27638e9451dfc190a63c8",
+    "size": 78250277
+  }
+}
