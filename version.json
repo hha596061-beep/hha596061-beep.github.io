@@ -1,15 +1,15 @@
 {
   "app": "个人工作站",
   "version": "1.2.2",
-  "versionCode": 3,
-  "publishedAt": "2026-12-24 12:05",
-  "notes": "修复电脑端更新时报 ENOENT 装不上的问题：安装包改存本地目录，文件丢了会自动重下，失败不再弹错误框",
+  "versionCode": 4,
+  "publishedAt": "2026-12-24 11:55",
+  "notes": "手机端修复：下载完更新包时进度框在后台线程关闭导致崩溃、包被删除，现改为回到主线程并补全安装权限声明",
   "android": {
-    "version": "1.2.0",
-    "versionCode": 3,
-    "url": "https://aka.doubaocdn.com/s/HSWLnOdEYY",
-    "sha256": "39c9427b13f58e41e38705f5c106fe2f7227682bbd04bce09b0613d533022b24",
-    "size": 2461275,
+    "version": "1.2.1",
+    "versionCode": 4,
+    "url": "https://aka.doubaocdn.com/s/yElzmQ6sdw",
+    "sha256": "58e543eb91a961cabaebb1915120fa742d03bcc982879654093ac65b9dd506ec",
+    "size": 2461794,
     "minSdk": 23
   },
   "desktop": {
