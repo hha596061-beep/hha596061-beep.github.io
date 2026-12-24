@@ -654,7 +654,7 @@ window.CLOUD = {
       +   '<h3 id="cdPassTitle">口令</h3>'
       +   '<div class="sub" id="cdPassSub">输入口令后可新增、修改、删除共享收藏</div>'
       +   '<div class="field"><label>口令</label>'
-      +     '<input id="cdPassInput" type="password" placeholder="请输入口令" spellcheck="false" autocomplete="off">'
+      +     '<input id="cdPassInput" type="text" class="pw-mask" placeholder="请输入口令" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" inputmode="text" enterkeyhint="done">'
       +   '</div>'
       +   '<label class="cd-chk"><input type="checkbox" id="cdPassMute"><span>下次不再提醒</span></label>'
       +   '<div class="modal-foot">'
