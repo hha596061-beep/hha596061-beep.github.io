@@ -1213,12 +1213,13 @@ window.CLOUD = {
       { id: 'cdRestore', h: '数据', t: '恢复数据', s: '从 JSON 备份恢复' },
       { id: 'cdCleanLocal', h: '数据', t: '清除本地网址', s: '删掉只在本地、未上云端的收藏' },
       { id: 'cdpUpdate', h: '应用', t: '检查更新', s: '查看是否有新版本可用' },
+      { id: 'cdReload', h: '应用', t: '刷新页面', s: '页面停在旧版时，点这里重新载入' },
       { id: 'cdPassBtn', h: '应用', t: '写入口令', s: '管理云端写入权限' }
     ];
     var groups = {}, order = [];
     items.forEach(function (it) {
-      /* 「检查更新」是自带能力，不依赖 plus.js 是否加载 */
-      if (it.id !== 'cdpUpdate' && !document.getElementById(it.id)) return;
+      /* 「检查更新」「刷新页面」是自带能力，不依赖 plus.js 是否加载 */
+      if (it.id !== 'cdpUpdate' && it.id !== 'cdReload' && !document.getElementById(it.id)) return;
       if (!groups[it.h]) { groups[it.h] = []; order.push(it.h); }
       groups[it.h].push(it);
     });
@@ -1262,6 +1263,10 @@ window.CLOUD = {
       if (!id || id === '__ver') return;
       if (id === 'cdAuth'){
         if (window.cdAuth && typeof window.cdAuth.open === 'function') window.cdAuth.open();
+        return;
+      }
+      if (id === 'cdReload'){
+        location.reload();
         return;
       }
       if (id === 'cdpUpdate'){
