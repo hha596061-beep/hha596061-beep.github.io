@@ -1,4 +1,4 @@
-/* 本机分条备忘录：只存 localStorage，不上传云端；支持置顶与关键词筛选 */
+/* 分条备忘录：本机 localStorage 为准，登录后随账号同步到云端；支持置顶与关键词筛选 */
 (function () {
   var NOTE_KEY = 'currency-desk.notes.v1';
   var OLD_MEMO = 'currency-desk.memo.v1';
@@ -18,7 +18,10 @@
     });
   }
   function saveNotes(arr){
-    try { localStorage.setItem(NOTE_KEY, JSON.stringify(arr)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(NOTE_KEY, JSON.stringify(arr)); } catch (e) { return false; }
+    /* 登录状态下改完立刻上云，不等定时扫描，换设备才能及时看到 */
+    try { if (window.cdSync && window.cdSync.push) window.cdSync.push(); } catch (e) {}
+    return true;
   }
   function esc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -86,6 +89,14 @@
     return arr.filter(function (n) { return String(n.text || '').toLowerCase().indexOf(q) >= 0; });
   }
 
+  function cloudTag(){
+    try {
+      var s = JSON.parse(localStorage.getItem('currency-desk.auth.v1') || 'null');
+      if (s && s.access_token) return ' · 已连云端';
+    } catch (e) {}
+    return ' · 只在本机';
+  }
+
   function render(){
     if (!els.list) return;
     var list = visible();
@@ -108,9 +119,9 @@
     var pinned = notes.filter(function (n) { return n.pin; }).length;
     els.state.classList.remove('ok');
     if (query.trim()) {
-      els.state.textContent = '筛出 ' + list.length + ' / ' + notes.length + ' 条 · 只在本机';
+      els.state.textContent = '筛出 ' + list.length + ' / ' + notes.length + ' 条' + cloudTag();
     } else {
-      els.state.textContent = '共 ' + notes.length + ' 条' + (pinned ? (' · 置顶 ' + pinned) : '') + ' · 只在本机';
+      els.state.textContent = '共 ' + notes.length + ' 条' + (pinned ? (' · 置顶 ' + pinned) : '') + cloudTag();
     }
   }
 
@@ -123,7 +134,7 @@
     pendingDel = null;
     render();
     els.state.classList.add('ok');
-    els.state.textContent = '已保存 · 共 ' + notes.length + ' 条';
+    els.state.textContent = '已保存 · 共 ' + notes.length + ' 条' + cloudTag();
     say('已添加一条备忘');
   }
 
@@ -192,8 +203,13 @@
   }
   function close(){ els.mask.classList.remove('show'); }
 
-  /* 供外部（手机多页面切换）刷新列表 */
-  try { window.cdMemoRefresh = function () { render(); }; } catch (e) {}
+  /* 供外部（同步拉取 / 手机多页面切换）刷新列表：必须重新读库，否则拿到的是旧数组 */
+  try {
+    window.cdMemoRefresh = function () {
+      notes = loadNotes();
+      render();
+    };
+  } catch (e) {}
 
   function build(){
     var st = document.createElement('style');
@@ -206,7 +222,7 @@
     mask.innerHTML = ''
       + '<div class="modal">'
       +   '<h3>备忘录</h3>'
-      +   '<div class="sub">分条记录，只存在这台设备的浏览器里，不会上传云端</div>'
+      +   '<div class="sub">登录后随账号同步到其他设备；没登录就只存在这台设备</div>'
       +   '<div class="cd-add">'
       +     '<textarea id="cdNoteInput" placeholder="写点什么…（Ctrl + Enter 添加）" spellcheck="false"></textarea>'
       +     '<button class="btn primary" id="cdNoteAdd">添加</button>'
@@ -264,7 +280,7 @@
     var btn = document.createElement('button');
     btn.className = 'btn-ico';
     btn.id = 'cdMemoBtn';
-    btn.title = '备忘录（只保存在本机）';
+    btn.title = '备忘录（登录后随账号同步）';
     btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 10h7"/><path d="M8 14h7"/><path d="M8 18h4"/></svg>';
     btn.onclick = open;
     head.insertBefore(btn, exp);

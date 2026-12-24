@@ -30,6 +30,7 @@
   var pushing = false;
   var lastPull = 0;
   var pending = null;
+  var pendingMemoOnly = false;
   var timer = null;
 
   function cfg() {
@@ -64,6 +65,31 @@
 
   function say(t) {
     if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} }
+  }
+
+  /* 备忘并集：按 id 去重，同 id 取文本更长的那个 */
+  function mergeNotes(localStr, cloudStr) {
+    try {
+      var a = JSON.parse(localStr || '[]');
+      var b = JSON.parse(cloudStr || '[]');
+      if (!Array.isArray(a) || !Array.isArray(b)) return null;
+      var map = {};
+      var out = [];
+      b.concat(a).forEach(function (n) {
+        if (!n || !n.text) return;
+        var id = n.id || ('m' + (n.created || 0) + '_' + String(n.text).slice(0, 8));
+        if (map[id]) {
+          if (String(n.text).length > String(map[id].text).length) map[id].text = n.text;
+          return;
+        }
+        var copy = {};
+        for (var kk in n) if (Object.prototype.hasOwnProperty.call(n, kk)) copy[kk] = n[kk];
+        copy.id = id;
+        map[id] = copy;
+        out.push(copy);
+      });
+      return JSON.stringify(out);
+    } catch (e) { return null; }
   }
 
   function api(path, opts) {
@@ -101,7 +127,7 @@
         var m = meta();
         var sn = seen();
         var changed = 0;
-        var memoChanged = false;
+        var keysChanged = [];
         (rows || []).forEach(function (r) {
           var k = r.doc_key;
           if (KEYS.indexOf(k) < 0) return;
@@ -116,17 +142,29 @@
             return;
           }
           if (!mineMs || cloudMs > mineMs) {
+            /* 备忘首次同步：两台设备可能各有一条没上过云，做成并集再推，避免一边被覆盖掉 */
+            if (!mineMs && k === 'currency-desk.notes.v1' && local != null) {
+              var mergedNotes = mergeNotes(local, cloud);
+              if (mergedNotes != null && mergedNotes !== cloud) {
+                try { localStorage.setItem(k, mergedNotes); } catch (e) {}
+                m[k] = r.updated_at;
+                sn[k] = cloud;
+                changed++;
+                keysChanged.push(k);
+                return;
+              }
+            }
             try { localStorage.setItem(k, cloud); } catch (e) {}
             m[k] = r.updated_at;
             sn[k] = cloud;
             changed++;
-            if (k === 'currency-desk.memo.v1') memoChanged = true;
+            keysChanged.push(k);
           }
         });
         jset(META_KEY, m);
         jset(SEEN_KEY, sn);
         jset(AT_KEY, Date.now());
-        if (changed) afterPull(changed, memoChanged);
+        if (changed) afterPull(keysChanged);
         return changed;
       })
       .catch(function () { return 0; })
@@ -147,14 +185,34 @@
     return false;
   }
 
-  function afterPull(n, memoChanged) {
-    if (memoChanged && typeof window.cdMemoRefresh === 'function') {
+  var MEMO_KEYS = ['currency-desk.notes.v1', 'currency-desk.memo.v1'];
+  function afterPull(keys) {
+    var hasMemo = false;
+    var onlyMemo = true;
+    (keys || []).forEach(function (k) {
+      if (MEMO_KEYS.indexOf(k) >= 0) hasMemo = true; else onlyMemo = false;
+    });
+    /* 备忘改动：热刷新列表即可，不用整页重载（避免打断正在输入的内容） */
+    if (hasMemo && typeof window.cdMemoRefresh === 'function') {
       try { window.cdMemoRefresh(); } catch (e) {}
     }
-    if (busyInput()) { pending = true; return; }
-    if (memoChanged && n === 1) { say('备忘已同步'); return; }
+    if (busyInput()) { pending = true; pendingMemoOnly = onlyMemo; return; }
+    if (onlyMemo) { say('备忘录已同步'); return; }
     say('已同步最新数据，正在刷新…');
     setTimeout(function () { location.reload(); }, 900);
+  }
+
+  function flushPending() {
+    if (!pending) return;
+    var onlyMemo = pendingMemoOnly;
+    pending = null; pendingMemoOnly = false;
+    if (onlyMemo) {
+      if (typeof window.cdMemoRefresh === 'function') { try { window.cdMemoRefresh(); } catch (e) {} }
+      say('备忘录已同步');
+      return;
+    }
+    say('已同步最新数据，正在刷新…');
+    setTimeout(function () { location.reload(); }, 600);
   }
 
   /* ---------- 推送 ---------- */
@@ -234,11 +292,7 @@
     timer = setInterval(function () {
       if (document.hidden) return;
       scan();
-      if (pending && !busyInput()) {
-        pending = null;
-        say('已同步最新数据，正在刷新…');
-        setTimeout(function () { location.reload(); }, 600);
-      }
+      if (pending && !busyInput()) flushPending();
     }, SCAN_MS);
     setInterval(function () {
       if (!document.hidden && Date.now() - lastPull > PULL_MS) pull();
@@ -254,7 +308,7 @@
     if (!sess()) return;
     scan();
     if (Date.now() - lastPull > 5000) pull();
-    if (pending) { pending = null; if (!busyInput()) setTimeout(function () { location.reload(); }, 400); }
+    if (pending && !busyInput()) setTimeout(flushPending, 400);
   });
   window.addEventListener('focus', function () {
     if (sess() && Date.now() - lastPull > 8000) pull();
