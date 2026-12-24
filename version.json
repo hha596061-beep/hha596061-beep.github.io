@@ -1,14 +1,15 @@
 {
-  "version": "1.2.3",
-  "versionCode": 6,
-  "publishedAt": "2026-12-24 14:20",
-  "notes": "更新与安装界面已重做：软件内的更新提示换成深色原生风格弹窗，系统安装器保持系统原生样式，不再自绘。",
+  "version": "1.3.0",
+  "versionCode": 7,
+  "publishedAt": "2026-12-24 15:16",
+  "notes": "修掉手机端在汇率页往上滑到计算器时被误判成下拉刷新、整页重载的问题，手势刷新已关闭，页面只在点刷新时更新。",
   "android": {
-    "version": "1.2.3",
-    "versionCode": 6,
-    "url": "https://aka.doubaocdn.com/s/xJx3ceHY8o",
-    "sha256": "bb43a2d77ce1e01e8730ee07bc0062e7839ccbf7a158fa7d348c70de4109a82e",
-    "size": 2467909
+    "version": "1.3.0",
+    "versionCode": 7,
+    "url": "https://aka.doubaocdn.com/s/2zNbeieZRa",
+    "sha256": "c7f73c616cc05c0079ba6c03551112d011f759136a8b3c1fe72072b86ea02c1f",
+    "size": 2467732,
+    "notes": "修掉手机端在汇率页往上滑到计算器时被误判成下拉刷新、整页重载的问题。"
   },
   "desktop": {
     "version": "1.2.3",

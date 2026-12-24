@@ -1,23 +1,30 @@
 import fs from 'node:fs'
 
-/* 说明：本脚本曾用于把 CDN 上的新版前端文件覆盖进仓库（手机端多页面、手感与性能优化）。
-   那几轮已完成并验证，为避免以后误把旧文件再盖回去，这里保留为 no-op：
-   只读自检，不改任何文件、不写临时文件。 */
+const URL = 'https://aka.doubaocdn.com/s/vpeCS0qPrt'
 
-const checks = [
-  ['config.js', ['min-height:56px', "'.mpage .card{backdrop-filter:none", 'bm-rc-empty', 'overscroll-behavior-y:contain', 'cdUpdMask']],
-  ['memo.js', ['cdMemoHost']],
-  ['index.html', ['plus.js?v=1', 'FX_CACHE_KEY', 'config.js?v=20261224c']],
-  ['plus.js', ['doCheckUpdate']]
-]
-
-for (const [file, keys] of checks) {
-  try {
-    const s = fs.readFileSync(file, 'utf8')
-    console.log(file + ' len=' + s.length + '\n  ' + keys.map((k) => k + '=' + (s.indexOf(k) >= 0)).join('\n  '))
-  } catch (e) {
-    console.log(file + ' MISSING')
-  }
+const r = await fetch(URL, { redirect: 'follow', headers: { 'user-agent': 'deskws-bot' } })
+if (r.ok) {
+  const buf = Buffer.from(await r.arrayBuffer())
+  fs.writeFileSync('config.js', buf)
+  console.log('config.js written', buf.length)
+} else {
+  console.log('config.js HTTP', r.status)
 }
 
-console.log('no-op: nothing written')
+// 幂等：index.html 必须在 config.js 之前加载 plus.js
+let h = fs.readFileSync('index.html', 'utf8')
+if (h.indexOf('plus.js') < 0) {
+  h = h.replace(/(<script src="config\.js[^"]*"><\/script>)/, '<script src="plus.js?v=1"><\/script>\n$1')
+  fs.writeFileSync('index.html', h)
+  console.log('plus.js tag inserted')
+} else {
+  console.log('plus.js referenced')
+}
+
+const c = fs.readFileSync('config.js', 'utf8')
+console.log('config.js len=' + c.length
+  + ' noPull=' + (c.indexOf('html,body{overscroll-behavior-y:none}') >= 0)
+  + ' contain=' + (c.indexOf('overscroll-behavior-y:contain') >= 0)
+  + ' keys=' + (c.indexOf('min-height:56px') >= 0))
+
+fs.writeFileSync('_patch_log.txt', 'len=' + c.length + ' at=' + new Date().toISOString() + '\n')
