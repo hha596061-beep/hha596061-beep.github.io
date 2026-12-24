@@ -180,7 +180,17 @@
     });
     window.addEventListener('appinstalled', function () { dp = null; tip('已添加到桌面'); });
   }
-  function doInstall() {
+  function doCheckUpdate() {
+  var a = window.DeskWSApp;
+  if (a && typeof a.checkUpdate === 'function') { try { a.checkUpdate(); return; } catch (e) {} }
+  var d = window.deskws;
+  if (d && typeof d.checkUpdate === 'function') { try { d.checkUpdate(); return; } catch (e) {} }
+  tip('正在检查更新…');
+  fetch('version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (v) {
+    tip('网页版打开即最新；App 最新版 v' + (v.version || '') + '，可在应用内更新');
+  }).catch(function () { tip('检查失败，请稍后再试'); });
+}
+function doInstall() {
     if (standalone()) { tip('现在已经是独立窗口了'); return; }
     if (weixin()) { tip('微信里装不了：点右上 ··· → 在浏览器打开，再用浏览器菜单添加'); return; }
     if (!dp) { tip('这个浏览器没弹安装入口：用菜单里的「添加到主屏幕 / 添加到桌面」'); return; }
@@ -368,14 +378,9 @@
       if (s) s.textContent = iconOn() ? '正在用网站自己的图标（点一下关掉）' : '现在用首字母色块（点一下开启）';
     };
 
-    var inst = act('cdpInstall', '📲', 'ok', '添加到桌面', '像 App 一样装到手机桌面，能离线打开');
-    inst.onclick = function () { doInstall(); };
-    if (standalone()) inst.classList.add('cdp-hide');
-
-    body.appendChild(snap);
-    body.appendChild(th);
-    body.appendChild(ic);
-    body.appendChild(inst);
+    var upd = act('cdpUpdate', '⟳', 'ok', '检查更新', '有新版就在应用里直接更新');
+upd.onclick = function () { doCheckUpdate(); };
+body.appendChild(upd);
     return true;
   }
 
