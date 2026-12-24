@@ -187,7 +187,7 @@
   if (d && typeof d.checkUpdate === 'function') { try { d.checkUpdate(); return; } catch (e) {} }
   tip('正在检查更新…');
   fetch('version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (v) {
-    tip('网页版打开即最新；App 最新版 v' + (v.version || '') + '，可在应用内更新');
+    var _m = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''), _t = _m ? (v.android || null) : (v.desktop || null); if (_t && _t.url) { if (confirm('最新 App 版本 v' + (_t.version || '') + '，点「确定」开始下载安装包')) { window.location.href = _t.url; } } else { tip('网页版打开即最新'); }
   }).catch(function () { tip('检查失败，请稍后再试'); });
 }
 function doInstall() {
