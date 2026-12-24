@@ -300,6 +300,10 @@
       +       '<span class="ico">🧹</span>'
       +       '<span class="txt"><b id="cdCleanTitle">清除本地网址</b><i id="cdCleanSub">删掉只存在本机、未上云端的收藏</i></span>'
       +     '</button>'
+      +     '<button class="cd-act" id="cdAccount">'
+      +       '<span class="ico ok">◉</span>'
+      +       '<span class="txt"><b id="cdAccTitle">账号</b><i id="cdAccSub">邮箱验证码登录 · 多设备同步（可选）</i></span>'
+      +     '</button>'
       +   '</div>'
       +   '<div class="cd-foot">备份与备忘只在本机；「清除本地网址」只删未上云端的收藏，口令、备忘录、云端收藏都不受影响。</div>'
       + '</div>'
@@ -354,6 +358,24 @@
     document.getElementById('cdBackup').onclick = function (e) { e.stopPropagation(); backup(); };
     document.getElementById('cdRestore').onclick = function (e) { e.stopPropagation(); file.click(); };
     els.btn.onclick = function (e) { e.stopPropagation(); run(); };
+
+    /* 账号：可选登录，登录后多设备同步 */
+    var accBtn = document.getElementById('cdAccount');
+    var accSub = document.getElementById('cdAccSub');
+    var accTitle = document.getElementById('cdAccTitle');
+    function syncAcc(){
+      var st = { on: false, email: '' };
+      try { if (window.cdAuth && window.cdAuth.state) st = window.cdAuth.state() || st; } catch (e) {}
+      if (accTitle) accTitle.textContent = st.on ? '已登录' : '账号';
+      if (accSub) accSub.textContent = st.on ? (st.email || '') + ' · 多设备同步已开启' : '邮箱验证码登录 · 多设备同步（可选）';
+    }
+    syncAcc();
+    try { window.addEventListener('cd-auth', syncAcc); } catch (e) {}
+    if (accBtn) accBtn.onclick = function (e) {
+      e.stopPropagation();
+      if (window.cdAuth && typeof window.cdAuth.open === 'function') window.cdAuth.open();
+      else say('账号功能还没加载好，刷新一下试试');
+    };
 
     file.addEventListener('change', function () {
       var f = file.files && file.files[0];

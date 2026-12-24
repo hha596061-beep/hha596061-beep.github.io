@@ -232,6 +232,8 @@ window.CLOUD = {
     +   '.bm-tools #cdMemoBtn{display:none}'
     /* ——— 手感与性能 ——— */
     +   '.mpage,.m-body{overscroll-behavior-y:contain}'
+    +   'html,body{overscroll-behavior-y:none}'
+    +   '.mpage .calc,.mpage .fx,.mpage .bm{overscroll-behavior-y:contain}'
     +   '.bm-recent-wrap{min-height:1px}'
     +   '.bm-rc-empty{border:1px dashed rgba(255,255,255,.13);border-radius:14px;padding:14px 12px;'
     +     'font-size:11.5px;color:var(--txt-3);text-align:center;background:rgba(255,255,255,.02)}'
@@ -1222,6 +1224,17 @@ window.CLOUD = {
     });
 
     var html = '';
+
+    /* 账号卡：登录可选，未登录照旧只用本机 */
+    var au = { on: false, email: '' };
+    try { if (window.cdAuth && window.cdAuth.state) au = window.cdAuth.state() || au; } catch (e) {}
+    html += '<div class="card me-group"><div class="me-head">账号</div>'
+      + '<div class="me-row" data-for="cdAuth"><span class="tx2">'
+      + '<b>' + (au.on ? '已登录' : '邮箱登录') + '</b>'
+      + '<i>' + (au.on ? escHtml(au.email || '') + ' · 多设备同步已开启'
+                     : '收验证码登录，可多设备同步；不登录也能用') + '</i>'
+      + '</span><span class="go">›</span></div></div>';
+
     order.forEach(function (g) {
       html += '<div class="card me-group"><div class="me-head">' + g + '</div>';
       groups[g].forEach(function (it) {
@@ -1247,6 +1260,10 @@ window.CLOUD = {
       if (!row) return;
       var id = row.getAttribute('data-for');
       if (!id || id === '__ver') return;
+      if (id === 'cdAuth'){
+        if (window.cdAuth && typeof window.cdAuth.open === 'function') window.cdAuth.open();
+        return;
+      }
       if (id === 'cdpUpdate'){
         if (typeof window.doCheckUpdate === 'function') {
           try { window.doCheckUpdate(); return; } catch (err) {}
