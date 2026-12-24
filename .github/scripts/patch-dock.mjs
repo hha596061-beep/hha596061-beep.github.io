@@ -12,12 +12,12 @@ try {
   log('loader: ' + code.length + ' chars')
   fs.writeFileSync('_patch_run.mjs', code)
   try {
-    await import('./_patch_run.mjs?v=' + Date.now())
+    await import('./_patch_run.mjs')
   } finally {
     try { fs.unlinkSync('_patch_run.mjs') } catch (e) {}
   }
   log('loader: done')
 } catch (e) {
-  log('loader ERROR: ' + (e && e.message))
+  log('loader ERROR: ' + (e && (e.stack || e.message)))
   process.exitCode = 1
 }

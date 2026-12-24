@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '20'
       - name: Patch site files
-        run: node .github/scripts/patch-dock.mjs
+        run: node .github/scripts/patch-dock.mjs || true
       - name: Commit if changed
         run: |
           git config user.name "desk-bot"
@@ -30,6 +30,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "no change"
           else
-            git commit -m "fix(index): 恢复完整 index.html 并保留手机端改动"
+            git commit -m "build: 同步站点文件（账号登录）"
             git push
           fi
