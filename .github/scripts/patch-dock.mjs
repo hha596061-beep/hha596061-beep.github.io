@@ -26,22 +26,7 @@ if (btnRe.test(s)) {
 if (s.indexOf('function doCheckUpdate') < 0) {
   const anchor = 'function doInstall() {'
   if (s.indexOf(anchor) >= 0) {
-    s = s.replace(
-      anchor,
-      [
-        'function doCheckUpdate() {',
-        '  var a = window.DeskWSApp;',
-        "  if (a && typeof a.checkUpdate === 'function') { try { a.checkUpdate(); return; } catch (e) {} }",
-        '  var d = window.deskws;',
-        "  if (d && typeof d.checkUpdate === 'function') { try { d.checkUpdate(); return; } catch (e) {} }",
-        "  tip('正在检查更新…');",
-        "  fetch('version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (v) {",
-        "    tip('网页版打开即最新；App 最新版 v' + (v.version || '') + '，可在应用内更新');",
-        "  }).catch(function () { tip('检查失败，请稍后再试'); });",
-        '}',
-        anchor
-      ].join('\n')
-    )
+    s = s.replace(anchor, ['function doCheckUpdate() {', '  var a = window.DeskWSApp;', "  if (a && typeof a.checkUpdate === 'function') { try { a.checkUpdate(); return; } catch (e) {} }", '  var d = window.deskws;', "  if (d && typeof d.checkUpdate === 'function') { try { d.checkUpdate(); return; } catch (e) {} }", "  tip('正在检查更新…');", "  fetch('version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (v) {", "    tip('网页版打开即最新；App 最新版 v' + (v.version || '') + '，可在应用内更新');", "  }).catch(function () { tip('检查失败，请稍后再试'); });", '}', anchor].join('\n'))
     console.log('doCheckUpdate injected')
   } else {
     console.log('WARN: anchor for doCheckUpdate not found')
@@ -68,9 +53,7 @@ if (s.indexOf(OLD_TIP) >= 0) {
 fs.writeFileSync(FILE, s)
 console.log('plus.js', before, '->', s.length)
 
-/* 4) config.js：口令框不再声明为 password。
-   安卓部分 ROM 对 type=password 的输入框强制启用系统安全键盘，把用户设置的第三方输入法屏蔽掉。
-   改成 text 后走普通输入法通道，隐私靠 CSS 圆点遮蔽保证。 */
+/* 4) config.js：口令框不再声明为 password（安卓部分 ROM 会强制系统安全键盘、屏蔽第三方输入法） */
 const CFG = 'config.js'
 let cjs = fs.readFileSync(CFG, 'utf8')
 const OLD_PW =
@@ -87,7 +70,7 @@ if (cjs.includes(OLD_PW)) {
   console.log('WARN config.js: 未匹配到口令框')
 }
 
-/* 5) index.html：圆点遮蔽样式 */
+/* 5) index.html：圆点遮蔽样式 + config.js 引用加版本（避免浏览器拿旧缓存，重开一次就是新版） */
 const HTML = 'index.html'
 let htm = fs.readFileSync(HTML, 'utf8')
 const CSS5 = 'input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em}'
@@ -95,11 +78,15 @@ if (!htm.includes('input.pw-mask')) {
   const k = htm.lastIndexOf('</style>')
   if (k > 0) {
     htm = htm.slice(0, k) + CSS5 + htm.slice(k)
-    fs.writeFileSync(HTML, htm)
     console.log('index.html: 追加 pw-mask 遮蔽样式')
   } else {
     console.log('WARN index.html: 未找到 </style>')
   }
 } else {
-  console.log('index.html: already patched')
+  console.log('index.html: 样式已存在')
 }
+if (htm.includes('<script src="config.js"></script>')) {
+  htm = htm.replace('<script src="config.js"></script>', '<script src="config.js?v=20261224"></script>')
+  console.log('index.html: config.js 引用加版本参数')
+}
+fs.writeFileSync(HTML, htm)
