@@ -1,27 +1,25 @@
 {
-  "app": "个人工作站",
-  "version": "1.2.2",
-  "versionCode": 5,
-  "publishedAt": "2026-12-24 12:05",
-  "notes": "手机端修复：更新包改由系统下载器下载并自动校验，彻底去掉后台线程弹窗，不会再出现下载失败",
+  "version": "1.2.3",
+  "versionCode": 6,
+  "publishedAt": "2026-12-24 14:20",
+  "notes": "更新与安装界面已重做：软件内的更新提示换成深色原生风格弹窗，系统安装器保持系统原生样式，不再自绘。",
   "android": {
-    "version": "1.2.2",
-    "versionCode": 5,
-    "url": "https://aka.doubaocdn.com/s/jTBz8vgBHt",
-    "sha256": "4e1db572c2ed3a18c1aa1487db367881c69058173159c4d19c75ec54d6aed705",
-    "size": 2461813,
-    "minSdk": 23
+    "version": "1.2.3",
+    "versionCode": 6,
+    "url": "https://aka.doubaocdn.com/s/xJx3ceHY8o",
+    "sha256": "bb43a2d77ce1e01e8730ee07bc0062e7839ccbf7a158fa7d348c70de4109a82e",
+    "size": 2467909
   },
   "desktop": {
-    "version": "1.2.2",
-    "url": "https://aka.doubaocdn.com/s/1kvemlosq2",
-    "sha256": "03b44034cb93371523c43ef6e532ebd825f3272cc7483345fa9902fe9c1b5b7b",
-    "size": 78510484
+    "version": "1.2.3",
+    "url": "https://aka.doubaocdn.com/s/cTsaQF9ydZ",
+    "sha256": "35948cf65ea554e26b3e7a4eb6e134fa59a3d5aaa137539cebf38ac1a622b981",
+    "size": 78513387
   },
   "desktopPortable": {
-    "version": "1.2.2",
-    "url": "https://aka.doubaocdn.com/s/tnuH60sFTp",
-    "sha256": "80906930829e2012f89c8fa5a11c9c5fa241b6e4546bc69d10bc1a2cd1ebc6f2",
-    "size": 78253243
+    "version": "1.2.3",
+    "url": "https://aka.doubaocdn.com/s/R8za2XTZIy",
+    "sha256": "ac56208b4096b9bb454df200f90857bbea032e6fcc66855f360d68fe8d6584da",
+    "size": 78256151
   }
 }
