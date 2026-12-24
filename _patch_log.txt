@@ -1,0 +1,11 @@
+sync.js: try1 TypeError fetch failed
+sync.js: try2 TypeError fetch failed
+sync.js: try3 TypeError fetch failed
+index.html: try1 TypeError fetch failed
+index.html: 65034 -> 65070
+files changed: 1
+sync.js missing
+index.html len=62551 sync tag=true order ok=true
+git status:
+M index.html
+?? .patch_run.mjs
