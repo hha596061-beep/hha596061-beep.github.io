@@ -9,29 +9,36 @@ const DOWNLOADS = [
   ['index.html', 'https://aka.doubaocdn.com/s/ElvnoZ0LvL']
 ]
 
+const log = []
+function say(s) { console.log(s); log.push(s) }
+
 async function pull(name, url) {
-  const r = await fetch(url, { redirect: 'follow' })
-  if (!r.ok) throw new Error(`${name} download failed: ${r.status}`)
-  const buf = Buffer.from(await r.arrayBuffer())
-  const old = fs.existsSync(name) ? fs.readFileSync(name) : Buffer.alloc(0)
-  if (buf.length === old.length && buf.equals(old)) {
-    console.log(`${name} unchanged (${buf.length})`)
+  const t0 = Date.now()
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 60000)
+  try {
+    const r = await fetch(url, { redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': 'deskws-bot' } })
+    say(`${name}: HTTP ${r.status} ct=${r.headers.get('content-type')} in ${Date.now() - t0}ms`)
+    if (!r.ok) return false
+    const buf = Buffer.from(await r.arrayBuffer())
+    const old = fs.existsSync(name) ? fs.readFileSync(name) : Buffer.alloc(0)
+    if (buf.length === old.length && buf.equals(old)) { say(`${name}: unchanged (${buf.length})`); return false }
+    fs.writeFileSync(name, buf)
+    say(`${name}: ${old.length} -> ${buf.length}`)
+    return true
+  } catch (e) {
+    say(`${name}: FAIL ${e.name} ${e.message} in ${Date.now() - t0}ms`)
     return false
+  } finally {
+    clearTimeout(timer)
   }
-  fs.writeFileSync(name, buf)
-  console.log(`${name} ${old.length} -> ${buf.length}`)
-  return true
 }
 
 let changed = 0
 for (const [name, url] of DOWNLOADS) {
-  try {
-    if (await pull(name, url)) changed++
-  } catch (e) {
-    console.log('ERROR', name, e.message)
-  }
+  if (await pull(name, url)) changed++
 }
-console.log('files changed:', changed)
+say(`files changed: ${changed}`)
 
 /* 兜底：确认 index.html 引用的 config.js 版本号已经换成 c 后缀 */
 try {
@@ -39,17 +46,15 @@ try {
   if (h.indexOf('config.js?v=20261224c') < 0 && h.indexOf('config.js?v=20261224') >= 0) {
     h = h.replace(/config\.js\?v=20261224(?!c)/, 'config.js?v=20261224c')
     fs.writeFileSync('index.html', h)
-    console.log('index.html version string bumped')
+    say('index.html version string bumped')
   }
-} catch (e) {
-  console.log('WARN index.html check:', e.message)
-}
+} catch (e) { say('WARN index.html: ' + e.message) }
 
-/* 二次兜底：确保 plus.js 里「检查更新」入口还在（本轮不动 plus.js，只做核对） */
 try {
   const p = fs.readFileSync('plus.js', 'utf8')
-  console.log('plus.js has cdpUpdate:', p.indexOf("'cdpUpdate'") >= 0)
+  say('plus.js has cdpUpdate: ' + (p.indexOf("'cdpUpdate'") >= 0))
 } catch (e) {}
 
-console.log('done at', new Date().toISOString())
-try { console.log(execSync('git status --porcelain', { encoding: 'utf8' })) } catch (e) {}
+try { say('git: ' + execSync('git status --porcelain', { encoding: 'utf8' }).trim()) } catch (e) {}
+
+fs.writeFileSync('_patch_log.txt', log.join('\n') + '\n')
