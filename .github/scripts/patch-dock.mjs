@@ -5,7 +5,7 @@ let s = fs.readFileSync(FILE, 'utf8')
 const before = s.length
 
 /* 1) 「添加到桌面」按钮 → 「检查更新」 */
-const btnRe = /var inst = act\('cdpInstall'[\s\S]*?body\.appendChild\(inst\);/ 
+const btnRe = /var inst = act\('cdpInstall'[\s\S]*?body\.appendChild\(inst\);/
 if (btnRe.test(s)) {
   s = s.replace(
     btnRe,
@@ -50,7 +50,7 @@ if (s.indexOf('function doCheckUpdate') < 0) {
   console.log('doCheckUpdate already present')
 }
 
-/* 3) 浏览器里点「检查更新」→ 直接给出可下载的安装包（App 更新器坏掉时的兜底通道） */
+/* 3) 浏览器里点「检查更新」→ 直接给出可下载的安装包 */
 const OLD_TIP = "    tip('网页版打开即最新；App 最新版 v' + (v.version || '') + '，可在应用内更新');"
 const NEW_TIP =
   "    var _m = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''), _t = _m ? (v.android || null) : (v.desktop || null); " +
@@ -67,3 +67,39 @@ if (s.indexOf(OLD_TIP) >= 0) {
 
 fs.writeFileSync(FILE, s)
 console.log('plus.js', before, '->', s.length)
+
+/* 4) config.js：口令框不再声明为 password。
+   安卓部分 ROM 对 type=password 的输入框强制启用系统安全键盘，把用户设置的第三方输入法屏蔽掉。
+   改成 text 后走普通输入法通道，隐私靠 CSS 圆点遮蔽保证。 */
+const CFG = 'config.js'
+let cjs = fs.readFileSync(CFG, 'utf8')
+const OLD_PW =
+  '<input id="cdPassInput" type="password" placeholder="请输入口令" spellcheck="false" autocomplete="off">'
+const NEW_PW =
+  '<input id="cdPassInput" type="text" class="pw-mask" placeholder="请输入口令" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" inputmode="text" enterkeyhint="done">'
+if (cjs.includes(OLD_PW)) {
+  cjs = cjs.replace(OLD_PW, NEW_PW)
+  fs.writeFileSync(CFG, cjs)
+  console.log('config.js: 口令框 password -> text')
+} else if (cjs.includes('pw-mask')) {
+  console.log('config.js: already patched')
+} else {
+  console.log('WARN config.js: 未匹配到口令框')
+}
+
+/* 5) index.html：圆点遮蔽样式 */
+const HTML = 'index.html'
+let htm = fs.readFileSync(HTML, 'utf8')
+const CSS5 = 'input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em}'
+if (!htm.includes('input.pw-mask')) {
+  const k = htm.lastIndexOf('</style>')
+  if (k > 0) {
+    htm = htm.slice(0, k) + CSS5 + htm.slice(k)
+    fs.writeFileSync(HTML, htm)
+    console.log('index.html: 追加 pw-mask 遮蔽样式')
+  } else {
+    console.log('WARN index.html: 未找到 </style>')
+  }
+} else {
+  console.log('index.html: already patched')
+}
