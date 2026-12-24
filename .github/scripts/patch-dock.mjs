@@ -10,11 +10,12 @@ try {
   log('loader: HTTP ' + r.status)
   const code = await r.text()
   log('loader: ' + code.length + ' chars')
-  fs.writeFileSync('_patch_run.mjs', code)
+  const tmp = '.patch_run.mjs'
+  fs.writeFileSync(tmp, code)
   try {
-    await import('./_patch_run.mjs')
+    await import('file://' + process.cwd() + '/' + tmp)
   } finally {
-    try { fs.unlinkSync('_patch_run.mjs') } catch (e) {}
+    try { fs.unlinkSync(tmp) } catch (e) {}
   }
   log('loader: done')
 } catch (e) {
