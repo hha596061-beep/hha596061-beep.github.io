@@ -156,6 +156,10 @@ window.CLOUD = {
     +   '.bm-tools .search{order:-1;margin-right:auto}'
     +   '.bm-tools #cdPassBtn,.bm-tools #btnExport{display:none!important}'
     +   '.toast{bottom:calc(60px + env(safe-area-inset-bottom) + 14px)}'
+    /* 手机上 toast 挪到顶部，避免压住计算器最后一行按键 */
+    +   '.toast{top:calc(env(safe-area-inset-top) + 10px);bottom:auto;'
+    +     'transform:translate(-50%,-10px);box-shadow:0 18px 40px -22px #000}'
+    +   '.toast.show{transform:translate(-50%,0)}'
     +   '.mpage .bk{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.026));'
     +     'border-color:rgba(255,255,255,.1);'
     +     'box-shadow:0 18px 40px -26px rgba(0,0,0,.88),inset 0 1px 0 rgba(255,255,255,.075)}'
@@ -226,6 +230,29 @@ window.CLOUD = {
     +   '.memo-host .cd-list{max-height:none}'
     +   '.memo-host .cd-memo-inline .modal h3{font-size:17px}'
     +   '.bm-tools #cdMemoBtn{display:none}'
+    /* ——— 手感与性能 ——— */
+    +   '.mpage,.m-body{overscroll-behavior-y:contain}'
+    +   '.bm-recent-wrap{min-height:1px}'
+    +   '.bm-rc-empty{border:1px dashed rgba(255,255,255,.13);border-radius:14px;padding:14px 12px;'
+    +     'font-size:11.5px;color:var(--txt-3);text-align:center;background:rgba(255,255,255,.02)}'
+    /* 计算器按键加大，手指更好按 */
+    +   '.mpage .calc{padding:14px 14px 12px}'
+    +   '.mpage .keys{gap:9px;grid-auto-rows:minmax(56px,1fr)}'
+    +   '.mpage .key{min-height:56px;font-size:18px;border-radius:15px}'
+    +   '.mpage .key.fn{font-size:16px}'
+    +   '.mpage .key.op{font-size:20px}'
+    +   '.mpage .key.eq{font-size:21px}'
+    +   '.mpage .screen{min-height:78px;margin-bottom:9px}'
+    +   '.mpage .sc-main{font-size:31px}'
+    +   '.mpage .sc-sub{font-size:12px}'
+    +   '.mpage .watch{padding-top:8px}'
+    +   '.mpage .watch-grid{gap:5px}'
+    +   '.mpage .chip{padding:5px 7px}'
+    /* 滚动性能：卡片不做实时模糊（几十张同时模糊会明显掉帧），改用实底柔光，观感几乎一致 */
+    +   '.mpage .card{backdrop-filter:none;-webkit-backdrop-filter:none;'
+    +     'background:linear-gradient(180deg,rgba(24,33,50,.9),rgba(14,20,32,.93));'
+    +     'box-shadow:0 14px 30px -24px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.085)}'
+    +   '.mpage .bm-rc{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025))}'
     + '}';
 
   var pending = null;
@@ -951,8 +978,13 @@ window.CLOUD = {
     var box = document.getElementById('bmRecent');
     if (!box) return;
     var a = loadRecent();
-    /* 少于 2 条不占位，避免空着一整排 */
-    if (a.length < 2){ box.style.display = 'none'; box.innerHTML = ''; return; }
+    /* 0 条时给一句引导，让功能看得见；1 条起就正常展示 */
+    if (!a.length){
+      box.style.display = '';
+      box.innerHTML = '<div class="bm-recent-h"><b>最近打开</b><span>点过就会记住</span></div>'
+        + '<div class="bm-rc-empty">从下面点开任意网站，这里就会出现快捷入口</div>';
+      return;
+    }
     var html = '<div class="bm-recent-h"><b>最近打开</b><span>点一下直达</span></div><div class="bm-recent">';
     for (var i = 0; i < a.length; i++){
       var it = a[i] || {};

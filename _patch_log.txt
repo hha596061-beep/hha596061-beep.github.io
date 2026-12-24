@@ -1,0 +1,9 @@
+config.js: 59848 -> 61812
+index.html: 63506 -> 64998
+files changed: 2
+index.html: plus.js referenced
+config.js len=58947 bigKey=true noBlurCard=true recentEmpty=true overscroll=true
+index.html len=62479 fxCache=true parallel=true plusTag=true
+git status:
+M config.js
+ M index.html

@@ -636,36 +636,86 @@ function rate(from, to){
   return b / a;
 }
 
+const FX_CACHE_KEY = 'currency-desk.fx.v1';
+
+function loadFxCache(){
+  try{
+    const o = JSON.parse(localStorage.getItem(FX_CACHE_KEY) || 'null');
+    if (o && o.rates && typeof o.rates === 'object' && o.rates.CNY) return o;
+  }catch(e){}
+  return null;
+}
+function saveFxCache(){
+  try{
+    if (!fx.rates) return;
+    localStorage.setItem(FX_CACHE_KEY, JSON.stringify({
+      rates: fx.rates,
+      updated: fx.updated ? fx.updated.toISOString() : '',
+      source: fx.source || ''
+    }));
+  }catch(e){}
+}
+
+/* 单次请求带超时，避免国内网络卡在一个源上十几秒 */
+function fetchJson(url, ms){
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, { cache: 'no-store', signal: ctl.signal })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)))
+    .finally(() => clearTimeout(t));
+}
+
 async function fetchRates(manual){
   const btn = $('btnRefresh');
-  if (manual) { btn.classList.add('spin'); }
-  const urls = [
-    'https://open.er-api.com/v6/latest/CNY',
-    'https://api.frankfurter.app/latest?from=CNY'
-  ];
-  for (const u of urls){
-    try{
-      const res = await fetch(u, { cache: 'no-store' });
-      if (!res.ok) continue;
-      const j = await res.json();
-      let r = null;
-      if (j.rates) r = j.rates;
-      else if (j.result === 'success' && j.rates) r = j.rates;
-      if (!r) continue;
-      r.CNY = 1;
-      fx.rates = r;
-      fx.live = true;
-      const t = j.time_last_update_unix ? new Date(j.time_last_update_unix * 1000)
-              : j.date ? new Date(j.date + 'T16:00:00Z') : new Date();
-      fx.updated = t;
-      fx.source = u.includes('frankfurter') ? 'Frankfurter (ECB)' : 'ExchangeRate-API';
-      btn.classList.remove('spin');
+  if (manual) btn.classList.add('spin');
+
+  /* 先用本地缓存秒出，再让网络补新值：点刷新不再干等 */
+  if (!fx.rates){
+    const c = loadFxCache();
+    if (c){
+      fx.rates = c.rates;
+      fx.updated = c.updated ? new Date(c.updated) : null;
+      fx.source = (c.source || '缓存') + ' · 缓存';
+      fx.live = false;
       renderAll();
-      if (manual) toast('汇率已更新');
-      return true;
-    } catch(e){ }
+    }
   }
+
+  const sources = [
+    ['https://open.er-api.com/v6/latest/CNY', 'ExchangeRate-API'],
+    ['https://api.frankfurter.app/latest?from=CNY', 'Frankfurter (ECB)']
+  ];
+
+  /* 两源并行，谁先回来用谁；整体 4.5 秒兜底，不再串行等 */
+  const picked = await new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (!done){ done = true; resolve(v); } };
+    sources.forEach(([u, name]) => {
+      fetchJson(u, 4000).then(j => {
+        const r = j && j.rates ? j.rates : null;
+        if (!r) return;
+        r.CNY = 1;
+        const at = j.time_last_update_unix ? new Date(j.time_last_update_unix * 1000)
+                 : j.date ? new Date(j.date + 'T16:00:00Z') : new Date();
+        finish({ rates: r, name, at });
+      }).catch(() => {});
+    });
+    setTimeout(() => finish(null), 4500);
+  });
+
   btn.classList.remove('spin');
+
+  if (picked){
+    fx.rates = picked.rates;
+    fx.live = true;
+    fx.updated = picked.at;
+    fx.source = picked.name;
+    renderAll();
+    saveFxCache();
+    if (manual) toast('汇率已更新');
+    return true;
+  }
+
   if (!fx.rates){
     fx.rates = Object.assign({}, SNAPSHOT);
     fx.live = false;
@@ -673,7 +723,7 @@ async function fetchRates(manual){
     fx.source = '内置参考汇率（离线）';
     renderAll();
   }
-  if (manual) toast('网络不可用，已使用内置参考汇率');
+  if (manual) toast(fx.rates === SNAPSHOT ? '网络不可用，已使用内置参考汇率' : '网络慢，先显示上次汇率');
   return false;
 }
 
@@ -1438,7 +1488,7 @@ renderCalc();
 tickClock();
 setInterval(tickClock, 1000);
 fetchRates(false);
-setInterval(() => fetchRates(false), 60000);
+setInterval(() => { if (!document.hidden) fetchRates(false); }, 300000);
 
 if (CLOUD_ON){
   cloudPull().then(() => renderBm())
