@@ -6,6 +6,9 @@
 
   var SK = 'currency-desk.auth.v1';
   var TTL = 50 * 60 * 1000; /* access_token 约 1 小时，50 分主动续一次 */
+  var LASTKEY = 'currency-desk.auth.lastmail.v1';   /* 记住上次用过的邮箱 */
+  var EXPKEY = 'currency-desk.auth.expired.v1';     /* 登录过期标记 */
+  var SYNCAT = 'currency-desk.sync.at.v1';          /* 上次同步时间（sync.js 写入） */
 
   function cfg() {
     var c = window.CLOUD || {};
@@ -34,7 +37,38 @@
 
   function state() {
     var o = read();
-    return o ? { on: true, email: o.email || '', uid: o.uid || '' } : { on: false, email: '', uid: '' };
+    var ex = false;
+    try { ex = localStorage.getItem(EXPKEY) === '1'; } catch (e) {}
+    if (o) return { on: true, email: o.email || '', uid: o.uid || '', expired: ex };
+    return { on: false, email: '', uid: '', expired: ex };
+  }
+
+  function markExpired(v) {
+    try { if (v) localStorage.setItem(EXPKEY, '1'); else localStorage.removeItem(EXPKEY); } catch (e) {}
+  }
+
+  /* 票据失效：清票据 + 打过期标记，界面据此提示重新登录 */
+  function expire() {
+    markExpired(true);
+    write(null);
+  }
+
+  function lastMail() {
+    try { return localStorage.getItem(LASTKEY) || ''; } catch (e) { return ''; }
+  }
+  function rememberMail(v) {
+    try { if (v) localStorage.setItem(LASTKEY, v); } catch (e) {}
+  }
+
+  function agoText() {
+    var t = 0;
+    try { t = Number(localStorage.getItem(SYNCAT) || 0) || 0; } catch (e) {}
+    if (!t) return '还没同步过';
+    var d = Date.now() - t;
+    if (d < 60000) return '刚刚同步';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前同步';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前同步';
+    return Math.floor(d / 86400000) + ' 天前同步';
   }
 
   function say(t) {
@@ -87,6 +121,7 @@
       at: Date.now()
     };
     write(o);
+    markExpired(false);
     schedule((sess.expires_in ? sess.expires_in * 1000 : 3600000) - 600000);
     return o;
   }
@@ -117,6 +152,7 @@
     var o = read();
     var c = cfg();
     write(null);
+    markExpired(false);
     if (timer) { clearTimeout(timer); timer = null; }
     if (o && o.access_token && c.url) {
       try {
@@ -135,50 +171,64 @@
       '#cdAuthMask{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;padding:16px;',
       'background:rgba(4,7,13,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:.2s}',
       '#cdAuthMask.on{opacity:1}',
-      '#cdAuthMask .bx{width:min(90vw,352px);border-radius:20px;padding:20px;',
+      '#cdAuthMask .bx{width:min(92vw,440px);border-radius:22px;padding:24px;',
       'background:linear-gradient(180deg,#121a2b,#0d1421);border:1px solid rgba(255,255,255,.12);',
       'box-shadow:0 30px 70px -30px #000,inset 0 1px 0 rgba(255,255,255,.08);color:#eaf0fb;',
       'transform:translateY(10px) scale(.98);transition:.22s;font-family:inherit}',
       '#cdAuthMask.on .bx{transform:none}',
-      '#cdAuthMask .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}',
-      '#cdAuthMask h4{margin:0;font-size:16px;font-weight:700;letter-spacing:.01em}',
-      '#cdAuthMask .x{flex:none;width:26px;height:26px;border-radius:9px;border:1px solid rgba(255,255,255,.14);',
-      'background:rgba(255,255,255,.05);color:#9fb0c8;font-size:15px;line-height:1;cursor:pointer}',
-      '#cdAuthMask p{margin:6px 0 14px;font-size:12px;line-height:1.65;color:#9fb0c8}',
-      '#cdAuthMask label{display:block;font-size:11px;letter-spacing:.1em;color:#7f8ea6;margin:0 0 6px}',
-      '#cdAuthMask input{width:100%;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.14);',
-      'background:rgba(255,255,255,.045);color:#eaf0fb;font-size:15px;padding:0 14px;font-family:inherit;outline:none}',
+      '#cdAuthMask .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px}',
+      '#cdAuthMask h4{margin:0;font-size:18px;font-weight:700;letter-spacing:.01em}',
+      '#cdAuthMask .x{flex:none;width:28px;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.14);',
+      'background:rgba(255,255,255,.05);color:#9fb0c8;font-size:16px;line-height:1;cursor:pointer}',
+      '#cdAuthMask p{margin:8px 0 16px;font-size:12.5px;line-height:1.7;color:#9fb0c8}',
+      '#cdAuthMask label{display:block;font-size:11px;letter-spacing:.1em;color:#7f8ea6;margin:0 0 7px}',
+      '#cdAuthMask input{width:100%;height:50px;border-radius:13px;border:1px solid rgba(255,255,255,.14);',
+      'background:rgba(255,255,255,.045);color:#eaf0fb;font-size:15.5px;padding:0 15px;font-family:inherit;outline:none}',
       '#cdAuthMask input:focus{border-color:rgba(61,220,151,.55);background:rgba(61,220,151,.06)}',
-      '#cdAuthMask input.code{letter-spacing:.42em;font-size:19px;text-align:center;font-variant-numeric:tabular-nums}',
-      '#cdAuthMask .go{width:100%;height:46px;margin-top:12px;border-radius:12px;cursor:pointer;font-family:inherit;',
+      '#cdAuthMask input.code{letter-spacing:.42em;font-size:20px;text-align:center;font-variant-numeric:tabular-nums}',
+      '#cdAuthMask input.code::placeholder{letter-spacing:0;font-size:13.5px;color:#5f6d83}',
+      '#cdAuthMask .go{width:100%;height:50px;margin-top:14px;border-radius:13px;cursor:pointer;font-family:inherit;',
       'border:1px solid rgba(61,220,151,.5);background:linear-gradient(160deg,rgba(61,220,151,.24),rgba(37,185,216,.18));',
-      'color:#8ff0c6;font-size:14.5px;font-weight:700;letter-spacing:.02em}',
+      'color:#8ff0c6;font-size:15px;font-weight:700;letter-spacing:.02em}',
       '#cdAuthMask .go:disabled{opacity:.5;cursor:default}',
-      '#cdAuthMask .lnk{width:100%;margin-top:10px;border:0;background:none;color:#7f9dbd;font-size:12px;',
-      'cursor:pointer;font-family:inherit;padding:6px 0}',
+      '#cdAuthMask .resend{width:100%;height:46px;margin-top:10px;border-radius:13px;cursor:pointer;font-family:inherit;',
+      'border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#cfe0f5;font-size:13.5px}',
+      '#cdAuthMask .resend:disabled{opacity:.45;cursor:default}',
+      '#cdAuthMask .lnk{width:100%;margin-top:12px;border:0;background:none;color:#7f9dbd;font-size:12.5px;',
+      'cursor:pointer;font-family:inherit;padding:7px 0}',
       '#cdAuthMask .lnk:hover{color:#cfe8ff}',
-      '#cdAuthMask .tip{min-height:16px;margin-top:10px;font-size:11.5px;line-height:1.5;color:#f0b46a;opacity:0;transition:.15s}',
+      '#cdAuthMask .lnk.warn{color:#ff9d9d}',
+      '#cdAuthMask .tip{min-height:16px;margin-top:12px;font-size:12px;line-height:1.5;color:#f0b46a;opacity:0;transition:.15s}',
       '#cdAuthMask .tip.on{opacity:1}',
-      '#cdAuthMask .who{display:flex;align-items:center;gap:11px;padding:12px;border-radius:14px;',
-      'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);margin-bottom:14px}',
-      '#cdAuthMask .av{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;',
-      'justify-content:center;font-size:16px;font-weight:700;color:#04121a;',
+      '#cdAuthMask .bar{margin:0 0 14px;padding:10px 13px;border-radius:11px;font-size:12px;line-height:1.6;',
+      'color:#ffcf80;background:rgba(255,180,80,.12);border:1px solid rgba(255,180,80,.3)}',
+      '#cdAuthMask .who{display:flex;align-items:center;gap:13px;padding:14px;border-radius:16px;',
+      'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);margin-bottom:8px}',
+      '#cdAuthMask .av{flex:none;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;',
+      'justify-content:center;font-size:19px;font-weight:700;color:#04121a;',
       'background:linear-gradient(160deg,#3ddc97,#25b9d8)}',
-      '#cdAuthMask .who b{display:block;font-size:13.5px;font-weight:600;word-break:break-all}',
-      '#cdAuthMask .who i{display:block;font-style:normal;font-size:10.5px;color:#7f8ea6;margin-top:3px}',
-      '#cdAuthMask .out{width:100%;height:42px;border-radius:12px;border:1px solid rgba(255,120,120,.36);',
+      '#cdAuthMask .who b{display:block;font-size:14.5px;font-weight:600;word-break:break-all}',
+      '#cdAuthMask .who i{display:block;font-style:normal;font-size:11px;color:#7f8ea6;margin-top:4px}',
+      '#cdAuthMask .syn{font-size:11.5px;color:#7f8ea6;margin:0 0 16px 3px}',
+      '#cdAuthMask .row2{display:flex;gap:10px}',
+      '#cdAuthMask .row2>*{flex:1}',
+      '#cdAuthMask .ghost{height:46px;border-radius:13px;border:1px solid rgba(255,255,255,.16);',
+      'background:rgba(255,255,255,.05);color:#cfe0f5;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}',
+      '#cdAuthMask .ghost:disabled{opacity:.5;cursor:default}',
+      '#cdAuthMask .out{height:46px;border-radius:13px;border:1px solid rgba(255,120,120,.36);',
       'background:rgba(255,110,110,.1);color:#ff9d9d;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}',
-      '#cdAuthMask .note{margin-top:12px;font-size:10.5px;line-height:1.6;color:#5f6d83;text-align:center}',
-      /* 宽屏（桌面）关掉背景模糊：dpr=1 下 backdrop-filter 会让卡片文字出现重影，且更吃性能 */
+      '#cdAuthMask .note{margin-top:14px;font-size:11px;line-height:1.65;color:#5f6d83;text-align:center}',
       '@media (min-width:1081px){#cdAuthMask{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,7,13,.74)}',
-      '#cdAuthMask .bx{width:min(90vw,368px)}}'
+      '#cdAuthMask .bx{width:min(92vw,460px)}}'
     ].join('');
     document.head.appendChild(st);
   }
 
   var mask = null;
+  var codeTimer = null;
 
   function close() {
+    if (codeTimer) { clearInterval(codeTimer); codeTimer = null; }
     if (!mask) return;
     var m = mask;
     mask = null;
@@ -205,19 +255,24 @@
         + '<p>已登录。换设备用同一邮箱登录，数据会同步过来。</p>'
         + '<div class="who"><span class="av">' + esc(ini) + '</span>'
         + '<span><b>' + esc(st.email) + '</b><i>已开启多设备同步</i></span></div>'
-        + '<button class="out" type="button">退出登录</button>'
-        + '<button class="lnk" type="button" data-act="switch">换个邮箱登录</button>'
+        + '<div class="syn" id="cdAuthSyn">' + esc(agoText()) + '</div>'
+        + '<div class="row2">'
+        + '<button class="ghost" id="cdAuthSyncNow" type="button">立即同步</button>'
+        + '<button class="out" id="cdAuthOut" type="button">退出登录</button>'
+        + '</div>'
+        + '<button class="lnk" type="button" data-act="switch">切换账号</button>'
         + '<div class="note">退出后这台设备回到只用本机的状态，云端数据不会丢。</div>'
         + '</div>';
     } else {
       mask.innerHTML = '<div class="bx">'
         + '<div class="hd"><h4>邮箱登录</h4><button class="x" type="button" aria-label="关闭">×</button></div>'
+        + (st.expired ? '<div class="bar">上次登录已过期，重新登录一次就能继续同步。</div>' : '')
         + '<p>输入邮箱，收一封验证码邮件，填进来就能登录。不登录也可以继续只用本机。</p>'
         + '<label>邮箱</label>'
-        + '<input id="cdAuthMail" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@example.com">'
+        + '<input id="cdAuthMail" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" value="' + esc(lastMail()) + '">'
         + '<button class="go" id="cdAuthSend" type="button">发送验证码</button>'
         + '<div class="tip" id="cdAuthTip"></div>'
-        + '<div class="note">验证码 5 分钟内有效；只用来认人，不会发广告。</div>'
+        + '<div class="note">验证码 10 分钟内有效；只用来认人，不会发广告。</div>'
         + '</div>';
     }
     document.body.appendChild(mask);
@@ -227,16 +282,55 @@
     mask.querySelector('.x').addEventListener('click', close);
 
     if (st.on) {
-      mask.querySelector('.out').addEventListener('click', function () {
+      mask.querySelector('#cdAuthOut').addEventListener('click', function () {
         logout();
         close();
         say('已退出登录');
-        try { window.dispatchEvent(new CustomEvent('cd-auth', { detail: state() })); } catch (e) {}
       });
-      mask.querySelector('[data-act="switch"]').addEventListener('click', function () {
+
+      var sb = mask.querySelector('#cdAuthSyncNow');
+      var sn = mask.querySelector('#cdAuthSyn');
+      sb.addEventListener('click', function () {
+        if (!window.cdSync || !window.cdSync.pull) { sn.textContent = '同步功能还没加载好'; return; }
+        var before = 0;
+        try { before = Number(localStorage.getItem(SYNCAT) || 0) || 0; } catch (e) {}
+        sb.disabled = true;
+        sb.textContent = '同步中…';
+        Promise.resolve(window.cdSync.pull()).then(function () {
+          setTimeout(function () {
+            var after = 0;
+            try { after = Number(localStorage.getItem(SYNCAT) || 0) || 0; } catch (e) {}
+            sb.disabled = false;
+            sb.textContent = '立即同步';
+            sn.textContent = after > before ? '刚刚同步' : '这次没拿到新数据，检查网络或重新登录';
+          }, 700);
+        }).catch(function () {
+          sb.disabled = false;
+          sb.textContent = '立即同步';
+          sn.textContent = '同步失败，检查网络或重新登录';
+        });
+      });
+
+      var sw = mask.querySelector('[data-act="switch"]');
+      var armT = null;
+      var armed = false;
+      sw.addEventListener('click', function () {
+        if (!armed) {
+          armed = true;
+          sw.textContent = '再点一次，确认切换账号';
+          sw.classList.add('warn');
+          armT = setTimeout(function () {
+            armed = false;
+            sw.textContent = '切换账号';
+            sw.classList.remove('warn');
+          }, 4000);
+          return;
+        }
+        if (armT) clearTimeout(armT);
+        armed = false;
         logout();
         close();
-        setTimeout(open, 120);
+        setTimeout(function () { say('已退出，用新邮箱登录'); open(); }, 160);
       });
       return;
     }
@@ -255,6 +349,7 @@
       send.textContent = '正在发送…';
       tip.classList.remove('on');
       sendCode(v).then(function () {
+        rememberMail(v);
         step2(v);
       }).catch(function (e) {
         send.disabled = false;
@@ -277,15 +372,57 @@
         + '<input id="cdAuthCode" class="code" type="text" inputmode="numeric" maxlength="12" autocomplete="one-time-code" placeholder="邮件里几位就填几位">'
         + '<button class="go" id="cdAuthOk" type="button">登录</button>'
         + '<div class="tip" id="cdAuthTip"></div>'
+        + '<button class="resend" id="cdAuthResend" type="button" disabled>重新发送（60 秒）</button>'
         + '<button class="lnk" type="button" data-act="back">邮箱填错了</button>'
-        + '<div class="note">没收到？先看垃圾邮件，或等 60 秒再点一次发送。</div>';
+        + '<div class="note">没收到？先看垃圾邮件文件夹。验证码 10 分钟内有效。</div>';
       mask.querySelector('.x').addEventListener('click', close);
       var code = mask.querySelector('#cdAuthCode');
       var ok = mask.querySelector('#cdAuthOk');
       var t2 = mask.querySelector('#cdAuthTip');
+      var rs = mask.querySelector('#cdAuthResend');
       setTimeout(function () { try { code.focus(); } catch (e) {} }, 200);
 
       mask.querySelector('[data-act="back"]').addEventListener('click', function () { close(); setTimeout(open, 100); });
+
+      /* 60 秒冷却：发码后不能马上重发，倒计时结束才可点 */
+      var left = 60;
+      function paint() {
+        if (left > 0) { rs.disabled = true; rs.textContent = '重新发送（' + left + ' 秒）'; }
+        else { rs.disabled = false; rs.textContent = '重新发送验证码'; }
+      }
+      function startCd(sec) {
+        left = sec || 60;
+        paint();
+        if (codeTimer) clearInterval(codeTimer);
+        codeTimer = setInterval(function () {
+          left--;
+          if (left <= 0) { left = 0; if (codeTimer) { clearInterval(codeTimer); codeTimer = null; } }
+          paint();
+        }, 1000);
+      }
+      startCd(60);
+
+      rs.addEventListener('click', function () {
+        rs.disabled = true;
+        rs.textContent = '正在发送…';
+        t2.classList.remove('on');
+        sendCode(email).then(function () {
+          t2.textContent = '已重新发送，去看最新一封邮件';
+          t2.classList.add('on');
+          startCd(60);
+        }).catch(function (e) {
+          var s = e && e.status;
+          var cd = e && e.code;
+          if (s === 429 || cd === 'over_email_send_rate_limit') {
+            t2.textContent = '发送太频繁，等一会儿再试';
+            startCd(left > 0 ? left : 30);
+          } else {
+            t2.textContent = '发送失败：' + (e && e.message ? e.message : '网络问题');
+            paint();
+          }
+          t2.classList.add('on');
+        });
+      });
 
       function doLogin() {
         var v = String(code.value || '').replace(/\D/g, '');
@@ -331,6 +468,7 @@
     state: state,
     open: open,
     logout: logout,
+    expire: expire,
     refresh: refresh,
     sendCode: sendCode,
     verifyCode: verifyCode

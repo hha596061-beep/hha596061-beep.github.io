@@ -11,6 +11,8 @@
   var AUTH_KEY = 'currency-desk.auth.v1';
   var META_KEY = 'currency-desk.sync.meta.v1';
   var SEEN_KEY = 'currency-desk.sync.seen.v1';
+  var OWNER_KEY = 'currency-desk.sync.owner.v1';
+  var AT_KEY = 'currency-desk.sync.at.v1';
   var PULL_MS = 20000;
   var SCAN_MS = 3000;
 
@@ -75,7 +77,12 @@
     return fetch(c.url + '/rest/v1/' + path, Object.assign({ cache: 'no-store' }, opts, { headers: h }))
       .then(function (r) {
         if (r.status === 401 && window.cdAuth) {
-          return window.cdAuth.refresh().then(function () { return api(path, opts); });
+          return window.cdAuth.refresh().then(function () { return api(path, opts); })
+            .catch(function (e) {
+              /* 续期也失败：票据废了，交给 auth 打过期标记并在界面上提示重新登录 */
+              try { if (window.cdAuth.expire) window.cdAuth.expire(); } catch (x) {}
+              throw e;
+            });
         }
         if (!r.ok) {
           return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); });
@@ -118,6 +125,7 @@
         });
         jset(META_KEY, m);
         jset(SEEN_KEY, sn);
+        jset(AT_KEY, Date.now());
         if (changed) afterPull(changed, memoChanged);
         return changed;
       })
@@ -179,13 +187,43 @@
       });
       jset(SEEN_KEY, sn2);
       jset(META_KEY, m);
+      jset(AT_KEY, Date.now());
     }).catch(function () {}).then(function () { pushing = false; });
+  }
+
+  /* ---------- 换账号隔离 ----------
+     uid 变了（在同一台设备登了另一个邮箱）时：
+     清掉同步比对基线，只从云端拉，不把本机旧账号的数据推给新账号。 */
+  var blockPush = false;
+  function adopt() {
+    var s = sess();
+    var uid = (s && s.uid) || '';
+    if (!uid) return false;
+    var old = '';
+    try { old = localStorage.getItem(OWNER_KEY) || ''; } catch (e) {}
+    if (old === uid) return false;
+    try { localStorage.setItem(OWNER_KEY, uid); } catch (e) {}
+    if (!old) return false;                 /* 头一回用同步，按原来的首同步规则走 */
+    try {
+      localStorage.removeItem(META_KEY);
+      localStorage.removeItem(SEEN_KEY);
+    } catch (e) {}
+    return true;
   }
 
   /* ---------- 首登：把本机独有、云端没有的也推上去 ---------- */
   function bootstrap() {
     if (!sess()) return Promise.resolve();
-    return pull().then(function () {
+    if (adopt()) {
+      blockPush = true;
+      say('换成了另一个账号，正在从云端拉取；本机原有数据不会自动上传');
+    }
+    return pull().then(function (n) {
+      if (blockPush) {
+        blockPush = false;
+        if (!n) say('这个账号云端还没有数据，本机内容保持原样');
+        return;
+      }
       scan();
     });
   }
