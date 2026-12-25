@@ -106,10 +106,9 @@
     } catch (e){ return null; }
   }
 
-  async function pushLocal(){
+    async function pushLocal(){
     var list = locals();
-    if (!list.length){ say('没有待上传的本机网址'); return; }
-    if (typeof cloudAdd !== 'function'){ say('云端未启用'); return; }
+    if (!list.length){ say('没有待上传的网址'); return; }
     if (typeof window.cdSignedIn === 'function' && !window.cdSignedIn()){
       say('还没登录，登录后这些收藏会自动上云');
       if (window.cdAuth && window.cdAuth.open) window.cdAuth.open();
@@ -118,42 +117,16 @@
 
     var old = els.pushTitle.textContent;
     els.push.classList.add('cd-busy');
-    els.pushTitle.textContent = '正在检查云端…';
+    els.pushTitle.textContent = '正在上传 ' + list.length + ' 条…';
 
-    var have = await cloudUrlSet();
-    var queue = have ? list.filter(function (b) { return !have[keyOf(b.url)]; }) : list;
-    var skip = list.length - queue.length;
-
-    if (!queue.length){
-      els.pushTitle.textContent = old;
-      els.push.classList.remove('cd-busy');
-      refreshCount();
-      say('这些网址云端已经有了，无需重复上传');
-      return;
-    }
-
-    var ok = 0, fail = 0, aborted = false, lastErr = '';
-    for (var i = 0; i < queue.length; i++){
-      /* 票据中途被清（续期失败）就立刻停下，别把剩下的都刷成"失败" */
-      if (typeof window.cdSignedIn === 'function' && !window.cdSignedIn()){ aborted = true; break; }
-      els.pushTitle.textContent = '正在上传 ' + (i + 1) + ' / ' + queue.length + '…';
-      var b = queue[i];
-      try{
-        var row = await cloudAdd(b);
-        b.id = row.id;
-        b.cid = row.cid;
-        b.src = 'cloud';
-        b.created = row.created;
-        ok++;
-      } catch (e){
-        fail++;
-        var msg = String((e && e.message) || '');
-        lastErr = msg;
-        /* 只有 401 才是"登录失效"；403 是云端按规则拒绝写入，
-           续期救不了，也不能因此把用户踢下线 */
-        if (/\b401\b/.test(msg)){ aborted = true; break; }
-        if (typeof window.cdSignedIn === 'function' && !window.cdSignedIn()){ aborted = true; break; }
-      }
+    var errMsg = '';
+    try{
+      /* 一条通道：本机整份文档 upsert 到 sync_docs（与标签、排序、备忘同一条路） */
+      if (typeof window.docPush === 'function') await window.docPush();
+      else if (window.cdSync && typeof window.cdSync.syncNow === 'function') await window.cdSync.syncNow();
+      else throw new Error('云端未启用');
+    }catch(e){
+      errMsg = String((e && e.message) || e).replace(/^doc\s*/, '');
     }
 
     els.pushTitle.textContent = old;
@@ -162,19 +135,13 @@
     if (typeof renderBm === 'function') renderBm();
     refreshCount();
 
-    if (aborted){
-      if (/\b401\b/.test(lastErr)){
-        /* 不再自动弹登录框：票据还留着，下一条请求会自己再续一次。
-           真要重新登录时，账号行会写明，用户主动点一下就行 */
-        say('这次没传上去：登录凭证未被接受 · 稍后再点一次，或点账号行重新登录');
-      } else {
-        say('云端拒绝这次写入：' + String(lastErr).replace(/^add\s*/, '').slice(0, 70));
-      }
+    if (errMsg){
+      if (/\b40[13]\b/.test(errMsg)) say('没传上去：登录凭证未被接受 · 点账号行重新登录后再点一次');
+      else say('没传上去：' + errMsg.slice(0, 90));
+    } else {
+      say('已把 ' + list.length + ' 条收藏同步到云端');
     }
-    else if (fail) say('已上传 ' + ok + ' 条，' + fail + ' 条失败');
-    else say('已上传 ' + ok + ' 条到云端' + (skip ? ('，跳过 ' + skip + ' 条已存在') : ''));
   }
-
   /* ---------- 备份 / 恢复 ---------- */
   function stamp(){
     var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };

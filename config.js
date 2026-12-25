@@ -1244,7 +1244,7 @@ window.CLOUD = {
     buildUI();
     bindMobileTools();
 
-    ['memo.js?v=4', 'panel.js?v=5', 'time.js'].forEach(function (f) {
+    ['memo.js?v=4', 'panel.js?v=7', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;
