@@ -14,14 +14,21 @@ window.CLOUD = {
   function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
 
-  /* 有没有登录：登录了才往云端写，没登录就只留本机 */
+  /* 有没有登录：登录了才往云端写，没登录就只留本机。
+     票据快过期交给 cdAuth.ensure() 自动续，这里只看"有没有票据" */
   function signedIn(){
     try {
       var a = JSON.parse(lsGet(AUTH_KEY) || 'null');
-      if (!a || !a.access_token) return false;
-      if (a.expires_at && Date.now() > a.expires_at - 30000) return false;
+      if (!a || !a.access_token || !a.refresh_token) return false;
       return true;
     } catch (e) { return false; }
+  }
+
+  function tokenNow(){
+    try {
+      var a = JSON.parse(lsGet(AUTH_KEY) || 'null');
+      return (a && a.access_token) || '';
+    } catch (e) { return ''; }
   }
 
   function loadOrder(){
@@ -1237,7 +1244,7 @@ window.CLOUD = {
     buildUI();
     bindMobileTools();
 
-    ['memo.js?v=4', 'panel.js', 'time.js'].forEach(function (f) {
+    ['memo.js?v=4', 'panel.js?v=2', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;
@@ -1246,6 +1253,36 @@ window.CLOUD = {
 
     var base = (window.CLOUD.url || '').replace(/\/+$/, '') + '/rest/v1/';
     var rawFetch = window.fetch.bind(window);
+
+    /* 云端请求统一出口：先发；遇到 401 说明票据过期（页面挂着超过一小时、
+       电脑端休眠醒来都会这样），用 refresh_token 换一张再重放一次。
+       重放还 401 才判定登录真的失效，清票据并提示重新登录。 */
+    async function cloudFetch(input, init){
+      var r = await rawFetch(input, init);
+      if (r.status !== 401) return r;
+      var A = window.cdAuth;
+      if (!A || typeof A.ensure !== 'function') return r;
+      try {
+        await A.ensure(true);
+      } catch (e) {
+        try { A.expire(); } catch (e2) {}
+        say('登录已过期，重新登录后会自动接上云端');
+        return r;
+      }
+      var t = tokenNow();
+      if (!t) return r;
+      var ni = Object.assign({}, init || {});
+      var hh;
+      try { hh = new Headers((init && init.headers) || {}); } catch (e) { hh = null; }
+      if (hh) { hh.set('Authorization', 'Bearer ' + t); ni.headers = hh; }
+      var r2;
+      try { r2 = await rawFetch(input, ni); } catch (e) { return r; }
+      if (r2.status === 401) {
+        try { A.expire(); } catch (e3) {}
+        say('登录已过期，重新登录后会自动接上云端');
+      }
+      return r2;
+    }
 
     /* 没登录时把写请求就地变成“只存本机”：不发请求、不弹任何框，
        页面按本地成功处理，用户也不会看到一串云端失败提示 */
@@ -1275,7 +1312,7 @@ window.CLOUD = {
       if (url.indexOf(base) !== 0) return rawFetch(input, init);
 
       /* 多设备同步表走登录态（Bearer + RLS），这里直接放行，不参与任何本地判断 */
-      if (url.indexOf('/sync_docs') >= 0) return rawFetch(input, init);
+      if (url.indexOf('/sync_docs') >= 0) return cloudFetch(input, init);
 
       var m = ((init && init.method) || 'GET').toUpperCase();
       var writable = (m === 'POST' || m === 'PATCH' || m === 'DELETE');
@@ -1293,8 +1330,12 @@ window.CLOUD = {
       }
 
       var r;
+      /* 先保证票据新鲜：快过期就先续，别让用户先吃一次 401 */
+      if (window.cdAuth && typeof window.cdAuth.ensure === 'function' && tokenNow()){
+        try { await window.cdAuth.ensure(false); } catch (e) {}
+      }
       try {
-        r = await rawFetch(input, init);
+        r = await cloudFetch(input, init);
       } catch (err) {
         markSync(null, m);
         throw err;

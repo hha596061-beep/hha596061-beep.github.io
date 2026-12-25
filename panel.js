@@ -155,7 +155,10 @@
     if (typeof renderBm === 'function') renderBm();
     refreshCount();
 
-    if (aborted) say('未登录或登录已过期，已停止上传，先登录再推');
+    if (aborted){
+      say('登录已过期，已停止上传 · 重新登录后再点一次「推本机到云端」');
+      if (window.cdAuth && window.cdAuth.open) { try { window.cdAuth.open(); } catch (e) {} }
+    }
     else if (fail) say('已上传 ' + ok + ' 条，' + fail + ' 条失败');
     else say('已上传 ' + ok + ' 条到云端' + (skip ? ('，跳过 ' + skip + ' 条已存在') : ''));
   }
@@ -371,8 +374,10 @@
     function syncAcc(){
       var st = { on: false, email: '' };
       try { if (window.cdAuth && window.cdAuth.state) st = window.cdAuth.state() || st; } catch (e) {}
-      if (accTitle) accTitle.textContent = st.on ? '已登录' : '账号';
-      if (accSub) accSub.textContent = st.on ? (st.email || '') + ' · 多设备同步已开启' : '邮箱验证码登录 · 多设备同步（可选）';
+      if (accTitle) accTitle.textContent = st.on ? '已登录' : (st.expired ? '登录已过期' : '账号');
+      if (accSub) accSub.textContent = st.on
+        ? (st.email || '') + ' · 多设备同步已开启'
+        : (st.expired ? '点这里重新登录，云端数据不会丢' : '邮箱验证码登录 · 多设备同步（可选）');
     }
     syncAcc();
     try { window.addEventListener('cd-auth', syncAcc); } catch (e) {}

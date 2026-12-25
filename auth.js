@@ -37,9 +37,9 @@
 
   function state() {
     var o = read();
+    if (o) return { on: true, email: o.email || '', uid: o.uid || '', expired: false };
     var ex = false;
     try { ex = localStorage.getItem(EXPKEY) === '1'; } catch (e) {}
-    if (o) return { on: true, email: o.email || '', uid: o.uid || '', expired: ex };
     return { on: false, email: '', uid: '', expired: ex };
   }
 
@@ -113,29 +113,62 @@
   function apply(sess) {
     if (!sess || !sess.access_token) return null;
     var u = sess.user || {};
+    var life = (sess.expires_in ? sess.expires_in * 1000 : 3600000);
     var o = {
       access_token: sess.access_token,
       refresh_token: sess.refresh_token,
       email: u.email || (read() || {}).email || '',
       uid: u.id || (read() || {}).uid || '',
-      at: Date.now()
+      at: Date.now(),
+      expires_at: Date.now() + life
     };
     write(o);
     markExpired(false);
-    schedule((sess.expires_in ? sess.expires_in * 1000 : 3600000) - 600000);
+    schedule(life - 600000);
     return o;
   }
 
+  /* 续期串行化：Supabase 的 refresh_token 一次性使用，
+     并发刷新会让整条链失效，所以同一时刻只允许一个刷新在飞 */
+  var refreshing = null;
+
   function refresh() {
+    if (refreshing) return refreshing;
     var o = read();
     if (!o || !o.refresh_token) return Promise.reject(new Error('未登录'));
-    return api('/auth/v1/token?grant_type=refresh_token', { refresh_token: o.refresh_token }).then(function (s) {
-      return apply(s);
-    }).catch(function (e) {
-      /* refresh_token 失效：清掉，回到未登录 */
-      if (e && (e.status === 400 || e.status === 401)) write(null);
-      throw e;
-    });
+    refreshing = api('/auth/v1/token?grant_type=refresh_token', { refresh_token: o.refresh_token })
+      .then(function (s) {
+        refreshing = null;
+        return apply(s);
+      }, function (e) {
+        refreshing = null;
+        /* refresh_token 失效：清掉，回到未登录 */
+        if (e && (e.status === 400 || e.status === 401)) {
+          write(null);
+          markExpired(true);
+        }
+        throw e;
+      });
+    return refreshing;
+  }
+
+  /* 拿一张可用的票据：快过期就续，没过期直接返回。
+     force=true 用于服务端回了 401、本地却以为还新鲜的情况 */
+  function ensure(force) {
+    var o = read();
+    if (!o || !o.refresh_token) return Promise.reject(new Error('未登录'));
+    var exp = Number(o.expires_at || 0);
+    if (!exp) {
+      /* 老票据没记过期时间：按签发时间 +55 分钟估，顺手补上 */
+      exp = Number(o.at || 0) + 55 * 60 * 1000;
+      o.expires_at = Number(o.at || Date.now()) + 3600 * 1000;
+      write(o);
+    }
+    if (!force && Date.now() < exp - 120000) {
+      markExpired(false);
+      return Promise.resolve(o);
+    }
+    return refresh();
   }
 
   /* ---------- 发码 / 验码 ---------- */
@@ -478,12 +511,7 @@
   (function boot() {
     var o = read();
     if (!o) return;
-    var age = Date.now() - (o.at || 0);
-    if (o.access_token && age < TTL) {
-      schedule(TTL - age);
-      return;
-    }
-    refresh().catch(function () {});
+    ensure().catch(function () {});
   })();
 
   window.cdAuth = {
@@ -492,6 +520,7 @@
     logout: logout,
     expire: expire,
     refresh: refresh,
+    ensure: ensure,
     sendCode: sendCode,
     verifyCode: verifyCode
   };
