@@ -1,36 +1,36 @@
 {
-  "version": "1.5.0",
-  "versionCode": 20,
-  "publishedAt": "2026-12-25 12:30",
-  "notes": "新增轻量更新：以后小版本更新只下改动过的程序部分（约 100 KB），一两秒就完事，不再重下 70 MB 安装包。",
+  "version": "1.6.0",
+  "versionCode": 21,
+  "publishedAt": "2026-12-25 18:20",
+  "notes": "修好了「点推送到云端没反应」：收藏上云改成和标签、备忘走同一条已验证可用的通道，整份一次写入，不再一条条试。",
   "asar": {
-    "version": "1.5.0",
+    "version": "1.6.0",
     "electron": "31.7.7",
-    "url": "https://aka.doubaocdn.com/s/h6D1cJSKaC",
-    "sha256": "beb0a5e352f1cd8a0b0ec0fdf5358a98f520ddd513788a038c2b1c8d8ccdad53",
+    "url": "https://aka.doubaocdn.com/s/K3Y5QOLMrF",
+    "sha256": "5081d2dc5b5511cb45c91625a2a88d8460d7f9812d3319add1e32e9a597a5cf6",
     "size": 104376,
     "notes": "轻量更新包：只替换程序本体，约 102 KB，秒下秒装，收藏和登录都不动。"
   },
   "android": {
-    "version": "1.5.0",
-    "versionCode": 20,
-    "url": "https://aka.doubaocdn.com/s/BuErBjnYXV",
-    "sha256": "10c865cc65ed87c5860c6820a1958d0e2a477c92200e0d5cf4c4c38e7c58b473",
-    "size": 2468017,
-    "notes": "启动时自动清掉旧的网页缓存和旧 Service Worker，换成新版页面；书签改成并集合并，不用反复登录。"
+    "version": "1.6.0",
+    "versionCode": 21,
+    "url": "https://aka.doubaocdn.com/s/bKV7BRF6tZ",
+    "sha256": "ad7c4a98aeeca11e446c6867c4ec21a74181ff1859ff5097cc94fc41a79a126d",
+    "size": 2468027,
+    "notes": "同步通道修好了，收藏能正常上云、多设备能看到。"
   },
   "desktop": {
-    "version": "1.5.0",
-    "url": "https://aka.doubaocdn.com/s/lX302bKI9c",
-    "sha256": "c6bc344fb8fe60bd04a27f8ce34e23f2613d72eebf5e990d209f244cf2dbfb0a",
-    "size": 71533750,
-    "notes": "装上这一版之后，后续更新只下约 100 KB 的轻量包。"
+    "version": "1.6.0",
+    "url": "https://aka.doubaocdn.com/s/sq3mk1hGJh",
+    "sha256": "328d131acb7eeb75a6c3e4a04e5b8aca8a502ac7363a35f02b94002eaa90b739",
+    "size": 71533680,
+    "notes": "同步通道修好了，装一次之后续更新只下约 100 KB。"
   },
   "desktopPortable": {
-    "version": "1.5.0",
-    "url": "https://aka.doubaocdn.com/s/VQnfxCeIJX",
-    "sha256": "5e0c1038e7ed17f1ad4b95afa7b8a5116ef75177eadba910642569b340434fe5",
-    "size": 71276565,
+    "version": "1.6.0",
+    "url": "https://aka.doubaocdn.com/s/NRSWBUim48",
+    "sha256": "eb30a1f8c1d1e393f85d251dff373d7c59565d1bf87e59c41f2bb37791e87647",
+    "size": 71276462,
     "notes": "便携版仍需手动替换文件，建议换成安装版以享受轻量更新。"
   }
 }
