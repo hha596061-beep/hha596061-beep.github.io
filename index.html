@@ -1321,11 +1321,24 @@ async function docPush(){
     if (v != null) rows.push({ doc_key: k, payload: v, updated_at: now });
   });
   if (!rows.length) return 0;
-  const r = await fetch(docUrl() + '?on_conflict=user_id,doc_key', {
+  const body = JSON.stringify(rows);
+  let r = await fetch(docUrl() + '?on_conflict=user_id,doc_key', {
     method: 'POST',
     headers: cloudHead({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-    body: JSON.stringify(rows)
+    body: body
   });
+  /* 票据过期的常态是 401：只在此时静默续一次再重放，
+     不让用户为此重新登录一遍（这也是以前"点一次就提示过期"的来源） */
+  if (r.status === 401 && window.cdAuth && typeof window.cdAuth.refresh === 'function'){
+    try { await window.cdAuth.refresh(); } catch(e){}
+    if (loginToken()){
+      r = await fetch(docUrl() + '?on_conflict=user_id,doc_key', {
+        method: 'POST',
+        headers: cloudHead({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: body
+      });
+    }
+  }
   if (!r.ok){
     let t = '';
     try { t = String(await r.text()).replace(/\s+/g, ' ').slice(0, 120); } catch(e){}
