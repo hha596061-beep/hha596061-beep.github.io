@@ -1,26 +1,27 @@
 {
   "version": "1.3.9",
-  "versionCode": 16,
-  "publishedAt": "2026-12-25 10:25",
-  "notes": "新加的网址不会再被云端旧清单冲掉了（书签也改成两边取并集）。同时彻底不用反复登录：凭证一直留着，网页和桌面壳同时开着也不会互相把对方的票作废，需要重新登录时不再自动弹框，只写在账号行里，你有空再点。",
+  "versionCode": 17,
+  "publishedAt": "2026-12-25 11:10",
+  "notes": "新加的网址不会再被云端旧清单冲掉了（书签也改成两边取并集）。同时彻底不用反复登录：凭证一直留着，网页和桌面壳同时开着也不会互相把对方的票作废，需要重新登录时不再自动弹框，只写在账号行里，你有空再点。手机端和电脑端安装包都重新打了，装上之后旧缓存会自动清掉，能看到这个版本。",
   "android": {
-    "version": "1.3.1",
-    "versionCode": 8,
-    "url": "https://aka.doubaocdn.com/s/URmjfdoIiz",
-    "sha256": "e362e037985798730cf51da8ac39e4458315b4d75c3cbc185992768891261c7f",
-    "size": 2467538,
-    "notes": "彻底移除下拉刷新控件，上滑滚动不再误触发整页重载。"
+    "version": "1.3.9",
+    "versionCode": 17,
+    "url": "https://aka.doubaocdn.com/s/BaUge7Mjwh",
+    "sha256": "92c200ceb9fa42d604d56ee7a061c556bf0c3d183c64f57856331ac1450d58dc",
+    "size": 2468020,
+    "notes": "启动时自动清掉旧的网页缓存和旧 Service Worker，换成新版页面；书签改成并集合并，不用反复登录。"
   },
   "desktop": {
-    "version": "1.2.3",
-    "url": "https://aka.doubaocdn.com/s/cTsaQF9ydZ",
-    "sha256": "35948cf65ea554e26b3e7a4eb6e134fa59a3d5aaa137539cebf38ac1a622b981",
-    "size": 78513387
+    "version": "1.3.9",
+    "url": "https://aka.doubaocdn.com/s/MvOmumusif",
+    "sha256": "60d58394de7bd11a7b61e7a11249be096d8e0ac6d80d37686ff27ce8afa6d4a3",
+    "size": 78513567,
+    "notes": "启动时自动清掉旧的网页缓存和旧 Service Worker，换成新版页面；书签改成并集合并，不用反复登录。"
   },
   "desktopPortable": {
-    "version": "1.2.3",
-    "url": "https://aka.doubaocdn.com/s/R8za2XTZIy",
-    "sha256": "ac56208b4096b9bb454df200f90857bbea032e6fcc66855f360d68fe8d6584da",
-    "size": 78256151
+    "version": "1.3.9",
+    "url": "https://aka.doubaocdn.com/s/3iEVimhFOT",
+    "sha256": "8604e172fc7f63d8f1b399f29ae109a970e28a5d4b28a15bd255ce597adff2e3",
+    "size": 78256378
   }
 }
