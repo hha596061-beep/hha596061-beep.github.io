@@ -1,28 +1,36 @@
 {
-  "version": "1.4.1",
-  "versionCode": 19,
-  "publishedAt": "2026-12-25 12:10",
-  "notes": "下载并发从 8 路提到 24 路（实测 20 路以上到顶，再多反而变慢），同样 71MB 的包从 28 秒缩到 17 秒左右。",
+  "version": "1.5.0",
+  "versionCode": 20,
+  "publishedAt": "2026-12-25 12:30",
+  "notes": "新增轻量更新：以后小版本更新只下改动过的程序部分（约 100 KB），一两秒就完事，不再重下 70 MB 安装包。",
+  "asar": {
+    "version": "1.5.0",
+    "electron": "31.7.7",
+    "url": "https://aka.doubaocdn.com/s/h6D1cJSKaC",
+    "sha256": "beb0a5e352f1cd8a0b0ec0fdf5358a98f520ddd513788a038c2b1c8d8ccdad53",
+    "size": 104376,
+    "notes": "轻量更新包：只替换程序本体，约 102 KB，秒下秒装，收藏和登录都不动。"
+  },
   "android": {
-    "version": "1.4.1",
-    "versionCode": 19,
-    "url": "https://aka.doubaocdn.com/s/NaqP6aclEb",
-    "sha256": "249ee84a095a1c192a0a2ca751fca3f6be24d52e9c3914b5be3598cbf83b2d84",
-    "size": 2468025,
+    "version": "1.5.0",
+    "versionCode": 20,
+    "url": "https://aka.doubaocdn.com/s/BuErBjnYXV",
+    "sha256": "10c865cc65ed87c5860c6820a1958d0e2a477c92200e0d5cf4c4c38e7c58b473",
+    "size": 2468017,
     "notes": "启动时自动清掉旧的网页缓存和旧 Service Worker，换成新版页面；书签改成并集合并，不用反复登录。"
   },
   "desktop": {
-    "version": "1.4.1",
-    "url": "https://aka.doubaocdn.com/s/0LsYUdFNby",
-    "sha256": "68ac6254ee9a12c74320aa7ef8f8bef5e5798cab9be9a37096161dec3b7e414e",
-    "size": 71532555,
-    "notes": "更新包改成 24 路并行下载，71MB 约 17 秒下完。"
+    "version": "1.5.0",
+    "url": "https://aka.doubaocdn.com/s/lX302bKI9c",
+    "sha256": "c6bc344fb8fe60bd04a27f8ce34e23f2613d72eebf5e990d209f244cf2dbfb0a",
+    "size": 71533750,
+    "notes": "装上这一版之后，后续更新只下约 100 KB 的轻量包。"
   },
   "desktopPortable": {
-    "version": "1.4.1",
-    "url": "https://aka.doubaocdn.com/s/AHfrGISzkd",
-    "sha256": "9015c0f7ad926a27847de05b1df0f4a0a78581f519ee697a176517d8c96aa850",
-    "size": 71275362,
-    "notes": "更新包改成 24 路并行下载，71MB 约 17 秒下完。"
+    "version": "1.5.0",
+    "url": "https://aka.doubaocdn.com/s/VQnfxCeIJX",
+    "sha256": "5e0c1038e7ed17f1ad4b95afa7b8a5116ef75177eadba910642569b340434fe5",
+    "size": 71276565,
+    "notes": "便携版仍需手动替换文件，建议换成安装版以享受轻量更新。"
   }
 }
