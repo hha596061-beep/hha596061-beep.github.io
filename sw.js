@@ -1,10 +1,13 @@
-/* sw.js — 个人工作站的离线缓存
-   在线：网络优先（2.5~3 秒超时回缓存），所以每次打开都是最新版；
+/* sw.js — 个人工作站的离线缓存 · 1.3.4
+   在线：网络优先（超时回缓存），每次打开都是最新版；
    离线：回缓存，页面照常能开。
-   例外：图标包 icons-data.js 体积大、几乎不变，走缓存优先 + 后台更新，避免每次打开重下。
-   只接管同源 GET，Supabase 等跟域请求一律放行。 */
-const V = 'desk-v7';
-const SHELL = ['./', './index.html', './config.js', './fix-scroll.js?v=3', './panel.js', './plus.js', './plus2.js', './memo.js', './time.js', './manifest.json', './icon.svg'];
+
+   关键约束：脚本、样式这类代码资源请求失败时，绝不能返回空内容。
+   空内容不会报错，只会让 JS 静默失效——表现为"页面能打开，但登录、
+   同步、推送全都没反应"，而且刷新多少次都一样。所以这里逐级回退：
+   网络 → 同地址缓存 → 忽略查询串的缓存 → 抛出真实网络错误。 */
+const V = 'desk-v8';
+const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -20,6 +23,10 @@ self.addEventListener('activate', (e) => {
     await Promise.all(keys.map((k) => (k === V ? null : caches.delete(k))));
     await self.clients.claim();
   })());
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 function blank() {
@@ -43,6 +50,17 @@ async function netFirst(req, ms) {
   return cached;
 }
 
+/* 代码资源专用：失败逐级回退，永远不给空响应 */
+async function codeFirst(req, ms) {
+  const r = await netFirst(req, ms);
+  if (r && r.status < 400) return r;
+  const same = await caches.match(req);
+  if (same) return same;
+  const loose = await caches.match(req, { ignoreSearch: true });
+  if (loose) return loose;
+  return r || fetch(req);
+}
+
 /* 缓存优先：立即给缓存，同时后台拉新版写回，下次生效 */
 async function cacheFirst(req) {
   const cache = await caches.open(V);
@@ -57,7 +75,9 @@ async function cacheFirst(req) {
     return cached;
   }
   const r = await net;
-  return r || blank();
+  if (r) return r;
+  const loose = await caches.match(req, { ignoreSearch: true });
+  return loose || blank();
 }
 
 self.addEventListener('fetch', (e) => {
@@ -69,10 +89,10 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
-      const r = await netFirst(req, 3000);
-      if (r) return r;
-      const c = await caches.match('./index.html');
-      return c || blank();
+      const r = await netFirst(req, 6000);
+      if (r && r.status < 400) return r;
+      const c = await caches.match('./index.html', { ignoreSearch: true });
+      return c || r || fetch(req);
     })());
     return;
   }
@@ -84,7 +104,7 @@ self.addEventListener('fetch', (e) => {
 
   const ext = (u.pathname.split('.').pop() || '').toLowerCase();
   if (['js', 'css', 'json', 'html', 'webmanifest'].indexOf(ext) >= 0) {
-    e.respondWith((async () => (await netFirst(req, 2500)) || blank())());
+    e.respondWith(codeFirst(req, 4000));
     return;
   }
 
@@ -99,7 +119,8 @@ self.addEventListener('fetch', (e) => {
       }
       return r;
     } catch (err) {
-      return blank();
+      const loose = await caches.match(req, { ignoreSearch: true });
+      return loose || blank();
     }
   })());
 });

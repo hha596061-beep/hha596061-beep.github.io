@@ -2,6 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<script>
+window.__cdBoot = [];
+window.onerror = function (m, s, l, c, e) {
+  try {
+    window.__cdBoot.push({
+      f: String(s || '').split('/').pop(), l: l, c: c, m: m,
+      st: e && e.stack ? String(e.stack).split('\n').slice(0, 3).join(' | ') : ''
+    });
+  } catch (x) {}
+};
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>个人工作站</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
@@ -391,6 +402,100 @@
     .bm{margin-bottom:20px}
   }
 input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em}</style>
+<script>
+/* ===== 加载自检 · 1.3.4 =====
+   国内访问 github.io 偶发连接被掐断，脚本请求会变成空内容，
+   页面看着正常，但登录、同步、推送全都没反应。
+   这里在加载后自检关键模块，缺哪个就带随机参数重拉一遍。 */
+(function () {
+  var CFG = '20261225b';
+  window.__cdErr = [];
+  window.__cdSelf = { runs: 0, missing: [], loaded: [], failed: [] };
+  window.addEventListener('error', function (ev) {
+    try {
+      window.__cdErr.push({
+        f: String(ev.filename || '').split('/').pop(),
+        l: ev.lineno, c: ev.colno, m: ev.message
+      });
+    } catch (e) {}
+  }, true);
+  var NEED = [
+    { p: 'config.js?v=' + CFG, t: function(){ return typeof window.cdSignedIn === 'function'; } },
+    { p: 'auth.js?v=5',        t: function(){ return !!window.cdAuth; } },
+    { p: 'panel.js?v=2',       t: function(){ return !!document.getElementById('cdDockBtn'); } },
+    { p: 'sync.js?v=5',        t: function(){ return typeof window.cdSync === 'object' || typeof window.cdSync === 'function'; } },
+    { p: 'memo.js?v=4',        t: function(){ return typeof window.cdMemoRefresh === 'function'; } },
+    { p: 'fix-scroll.js?v=3',  t: function(){ return !!document.getElementById('cdFixScrollStyle'); } }
+  ];
+  var rounds = 0, armed = false;
+
+  function missing() {
+    var out = [], i, ok;
+    for (i = 0; i < NEED.length; i++) {
+      ok = false;
+      try { ok = NEED[i].t(); } catch (e) { ok = false; }
+      if (!ok) out.push(NEED[i]);
+    }
+    return out;
+  }
+
+  function load(p, cb) {
+    var s = document.createElement('script');
+    var done = false;
+    function fin() { if (done) return; done = true; cb(); }
+    s.src = p + (p.indexOf('?') >= 0 ? '&' : '?') + 'r=' + Date.now();
+    s.onload = function () { try { window.__cdSelf.loaded.push(p); } catch (e) {} fin(); };
+    s.onerror = function () { try { window.__cdSelf.failed.push(p); } catch (e) {} fin(); };
+    document.head.appendChild(s);
+    setTimeout(fin, 7000);
+  }
+
+  function run() {
+    rounds++;
+    window.__cdSelf.runs = rounds;
+    var miss = missing(), i = 0;
+    window.__cdSelf.missing = miss.map(function (x) { return x.p; });
+    if (!miss.length) { settle(); return; }
+    (function next() {
+      if (i >= miss.length) { setTimeout(settle, 300); return; }
+      load(miss[i++].p, next);
+    })();
+  }
+
+  function settle() {
+    if (missing().length) {
+      if (rounds < 3) { setTimeout(run, 900); return; }
+      return;
+    }
+    if (armed && typeof window.toast === 'function') {
+      try { window.toast('已自动修复加载，功能恢复正常'); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(function () { armed = true; run(); }, 250);
+  });
+  setTimeout(function () { if (!rounds) { armed = true; run(); } }, 4000);
+
+  /* Service Worker：没有这段，sw.js 的更新永远不会被装到设备上 */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+        try { reg.update(); } catch (e) {}
+        reg.addEventListener('updatefound', function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener('statechange', function () {
+            if (w.state === 'installed' && navigator.serviceWorker.controller) {
+              try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+            }
+          });
+        });
+      }).catch(function () {});
+    });
+  }
+})();
+</script>
 </head>
 <body>
 <div class="app">
@@ -575,7 +680,7 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
 <div class="toast" id="toast"><i class="d"></i><span id="toastTxt"></span></div>
 
 <script src="plus.js?v=1"></script>
-<script src="config.js?v=20261225a"></script>
+<script src="config.js?v=20261225b"></script>
 <script src="auth.js?v=5"></script>
 <script src="fix-scroll.js?v=3"></script>
 <script src="sync.js?v=5"></script>
@@ -1134,12 +1239,14 @@ function ownerToken(){
   return t;
 }
 function cloudBase(){ return CLOUD.url.replace(/\/+$/, '') + '/rest/v1/' + CLOUD.table; }
-/* 写入权限只认登录：登录了就带用户的 Bearer，交给云端按人隔离 */
+/* 写入权限只认登录：登录了就带用户的 Bearer，交给云端按人隔离。
+   注意：这里不要自己判断过期——一判断就会退回匿名请求，云端直接 403，
+   而且不会触发续期，形成"显示已登录却永远推不上去"的死循环。
+   过期交给 config.js 的统一出口：先续期，401/403 再自动重放一次。 */
 function loginToken(){
   try{
     const a = JSON.parse(localStorage.getItem('currency-desk.auth.v1') || 'null');
     if (!a || !a.access_token) return '';
-    if (a.expires_at && Date.now() > a.expires_at - 30000) return '';
     return a.access_token;
   }catch(e){ return ''; }
 }

@@ -1254,12 +1254,12 @@ window.CLOUD = {
     var base = (window.CLOUD.url || '').replace(/\/+$/, '') + '/rest/v1/';
     var rawFetch = window.fetch.bind(window);
 
-    /* 云端请求统一出口：先发；遇到 401 说明票据过期（页面挂着超过一小时、
-       电脑端休眠醒来都会这样），用 refresh_token 换一张再重放一次。
-       重放还 401 才判定登录真的失效，清票据并提示重新登录。 */
+    /* 云端请求统一出口：先发；遇到 401（票据过期）或 403（请求落成匿名被拒）
+       就用 refresh_token 换一张再重放一次。
+       重放还失败才判定登录真的失效，清票据并提示重新登录。 */
     async function cloudFetch(input, init){
       var r = await rawFetch(input, init);
-      if (r.status !== 401) return r;
+      if (r.status !== 401 && r.status !== 403) return r;
       var A = window.cdAuth;
       if (!A || typeof A.ensure !== 'function') return r;
       try {
@@ -1277,7 +1277,7 @@ window.CLOUD = {
       if (hh) { hh.set('Authorization', 'Bearer ' + t); ni.headers = hh; }
       var r2;
       try { r2 = await rawFetch(input, ni); } catch (e) { return r; }
-      if (r2.status === 401) {
+      if (r2.status === 401 || r2.status === 403) {
         try { A.expire(); } catch (e3) {}
         say('登录已过期，重新登录后会自动接上云端');
       }
@@ -1330,8 +1330,10 @@ window.CLOUD = {
       }
 
       var r;
-      /* 先保证票据新鲜：快过期就先续，别让用户先吃一次 401 */
-      if (window.cdAuth && typeof window.cdAuth.ensure === 'function' && tokenNow()){
+      /* 先保证票据新鲜：快过期就先续，别让用户先吃一次 401/403。
+         有 refresh_token 也要走这里——否则 access_token 已过期的票据
+         会一直以匿名身份发请求，云端 403，看起来就像"登录了也没用" */
+      if (window.cdAuth && typeof window.cdAuth.ensure === 'function' && (tokenNow() || signedIn())) {
         try { await window.cdAuth.ensure(false); } catch (e) {}
       }
       try {
