@@ -129,6 +129,13 @@
       errMsg = String((e && e.message) || e).replace(/^doc\s*/, '');
     }
 
+    /* 推成功了就把这几条标成云端，角标当场跟着变，不用等下一轮同步 */
+    if (!errMsg){
+      try{
+        locals().forEach(function (b) { b.src = 'cloud'; });
+      }catch(e){}
+    }
+
     els.pushTitle.textContent = old;
     els.push.classList.remove('cd-busy');
     if (typeof saveBm === 'function') saveBm();

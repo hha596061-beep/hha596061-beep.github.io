@@ -91,6 +91,11 @@
     }
     A.forEach(add);
     B.forEach(add);
+    /* 云端已经有同一条网址的，角标就该是「云端」：
+       否则即便推上去了，本机那份仍标着「本机」，看着像没同步 */
+    var cloudKeys = {};
+    B.forEach(function (x) { if (x && x.url) cloudKeys[norm(x.url)] = 1; });
+    out.forEach(function (x) { if (x && x.url && cloudKeys[norm(x.url)]) x.src = 'cloud'; });
     return JSON.stringify(out);
   }
 
