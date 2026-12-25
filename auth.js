@@ -136,16 +136,27 @@
     if (refreshing) return refreshing;
     var o = read();
     if (!o || !o.refresh_token) return Promise.reject(new Error('未登录'));
-    refreshing = api('/auth/v1/token?grant_type=refresh_token', { refresh_token: o.refresh_token })
+    var usedRt = o.refresh_token;
+    refreshing = api('/auth/v1/token?grant_type=refresh_token', { refresh_token: usedRt })
       .then(function (s) {
         refreshing = null;
+        /* 请求在飞的时候如果已经重新登录过，票据已被换成新的，
+           别用这次旧续期的结果盖掉它 */
+        var cur = read();
+        if (cur && cur.refresh_token && cur.refresh_token !== usedRt) return cur;
         return apply(s);
       }, function (e) {
         refreshing = null;
-        /* refresh_token 失效：清掉，回到未登录 */
+        /* refresh_token 失效才清票据。但只清"我现在手上这张"：
+           如果票据已经被别的标签页或刚完成的登录换成新的了，
+           这次旧请求失败不该把新票清掉——那正是"刚登录点同步就提示过期"的根因 */
         if (e && (e.status === 400 || e.status === 401)) {
-          write(null);
-          markExpired(true);
+          var cur = read();
+          var replaced = !!(cur && cur.refresh_token && cur.refresh_token !== usedRt);
+          if (!replaced) {
+            write(null);
+            markExpired(true);
+          }
         }
         throw e;
       });
@@ -168,7 +179,15 @@
       markExpired(false);
       return Promise.resolve(o);
     }
-    return refresh();
+    return refresh().catch(function (e) {
+      /* 续期失败，但这期间可能已经重新登录拿到了新票，直接用它 */
+      var cur = read();
+      if (cur && cur.access_token && cur.refresh_token &&
+          (!o.refresh_token || cur.refresh_token !== o.refresh_token)) {
+        return cur;
+      }
+      throw e;
+    });
   }
 
   /* ---------- 发码 / 验码 ---------- */
