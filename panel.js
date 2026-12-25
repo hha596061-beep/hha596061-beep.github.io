@@ -164,8 +164,9 @@
 
     if (aborted){
       if (/\b401\b/.test(lastErr)){
-        say('登录已过期，已停止上传 · 重新登录后再点一次「推本机到云端」');
-        if (window.cdAuth && window.cdAuth.open) { try { window.cdAuth.open(); } catch (e) {} }
+        /* 不再自动弹登录框：票据还留着，下一条请求会自己再续一次。
+           真要重新登录时，账号行会写明，用户主动点一下就行 */
+        say('这次没传上去：登录凭证未被接受 · 稍后再点一次，或点账号行重新登录');
       } else {
         say('云端拒绝这次写入：' + String(lastErr).replace(/^add\s*/, '').slice(0, 70));
       }

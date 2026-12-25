@@ -72,8 +72,29 @@
   }
 
   /* 备忘并集：按 id 去重，同 id 取文本更长的那个 */
-  function mergeNotes(localStr, cloudStr) {
-    try {
+  /* 书签并集：按网址去重，本机字段优先，云端独有的补进来。
+     宁可在本机多留一条，也不能让刚添加的网址被云端旧清单冲掉。 */
+  function mergeBookmarks(localStr, cloudStr) {
+    var A = null, B = null;
+    try { A = JSON.parse(localStr); } catch (e) { return null; }
+    try { B = JSON.parse(cloudStr); } catch (e) { return null; }
+    if (!Array.isArray(A) || !Array.isArray(B)) return null;
+    if (!B.length && A.length) return JSON.stringify(A);
+    var out = [], seen = {};
+    function norm(u) { return String(u || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, ''); }
+    function add(x) {
+      if (!x || !x.url) return;
+      var k = norm(x.url);
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push(x);
+    }
+    A.forEach(add);
+    B.forEach(add);
+    return JSON.stringify(out);
+  }
+
+  function mergeNotes(localStr, cloudStr) {    try {
       var a = JSON.parse(localStr || '[]');
       var b = JSON.parse(cloudStr || '[]');
       if (!Array.isArray(a) || !Array.isArray(b)) return null;
@@ -165,6 +186,21 @@
             } catch (e) {}
           }
           if (!mineMs || cloudMs > mineMs) {
+            /* 书签也做并集：本机刚加的、还没来得及上云的那条，
+               不能因为云端还是旧清单就被抹掉（这是"加了网址、刷新后不见"的根因） */
+            if (k === 'currency-desk.bookmarks.v2' && local != null && cloud) {
+              var mx = mergeBookmarks(local, cloud);
+              if (mx != null && mx !== local) {
+                try { localStorage.setItem(k, mx); } catch (e) {}
+                m[k] = r.updated_at;
+                /* 基线留在云端那版：本机比它多，下一轮扫描会把这版推上去 */
+                sn[k] = cloud;
+                changed++;
+                keysChanged.push(k);
+                return;
+              }
+              if (mx === local) { m[k] = r.updated_at; sn[k] = cloud; return; }
+            }
             /* 备忘首次同步：两台设备可能各有一条没上过云，做成并集再推，避免一边被覆盖掉 */
             if (!mineMs && k === 'currency-desk.notes.v1' && local != null) {
               var mergedNotes = mergeNotes(local, cloud);

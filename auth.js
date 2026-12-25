@@ -143,14 +143,40 @@
      并发刷新会让整条链失效，所以同一时刻只允许一个刷新在飞 */
   var refreshing = null;
 
+  /* 跨标签页的刷新锁：refresh_token 是一次性的，
+     网页和桌面壳同时开着的时候，两个标签一起刷新会互相把对方的票作废，
+     结果就是"明明没退出，却总被要求重新登录"。谁先刷谁刷，另一个等结果。 */
+  var LOCKKEY = 'currency-desk.auth.refreshing.v1';
+  function lockAge() {
+    try { return Date.now() - (Number(localStorage.getItem(LOCKKEY) || 0) || 0); } catch (e) { return 9e9; }
+  }
+  function lockSet() { try { localStorage.setItem(LOCKKEY, String(Date.now())); } catch (e) {} }
+  function lockClear() { try { localStorage.removeItem(LOCKKEY); } catch (e) {} }
+
   function refresh() {
     if (refreshing) return refreshing;
     var o = read();
     if (!o || !o.refresh_token) return Promise.reject(new Error('未登录'));
+
+    /* 另一个标签页正在续期：等它把新票写进 localStorage，不重复消耗 refresh_token */
+    if (lockAge() < 12000) {
+      var t0 = Date.now();
+      return new Promise(function (res, rej) {
+        (function poll() {
+          var c = read();
+          if (c && c.access_token && Number(c.expires_at || 0) - Date.now() > 30000) { res(c); return; }
+          if (Date.now() - t0 > 13000) { lockClear(); refresh().then(res, rej); return; }
+          setTimeout(poll, 400);
+        })();
+      });
+    }
+
+    lockSet();
     var usedRt = o.refresh_token;
     refreshing = api('/auth/v1/token?grant_type=refresh_token', { refresh_token: usedRt })
       .then(function (s) {
         refreshing = null;
+        lockClear();
         /* 请求在飞的时候如果已经重新登录过，票据已被换成新的，
            别用这次旧续期的结果盖掉它 */
         var cur = read();
@@ -160,14 +186,12 @@
         return apply(s);
       }, function (e) {
         refreshing = null;
-        /* refresh_token 失效才清票据。但只清"我现在手上这张"：
-           如果票据已经被别的标签页或刚完成的登录换成新的了，
-           这次旧请求失败不该把新票清掉——那正是"刚登录点同步就提示过期"的根因 */
+        lockClear();
         noteErr('续期失败 ' + (e && e.status ? e.status + ' ' : '') + (e && e.message ? e.message : e));
-        /* 续期没成也先别删票：票据留着，下一条请求还能再试一次，
-           成功了会自动把"过期"标记清掉。真失效时账号行会写明原因，
-           用户点一下重新登录即可，不需要被反复踢下线 */
-        markExpired(true);
+        /* 票据一律留着：下一条请求还能再试，成功会自动清掉过期标记。
+           只有连 access_token 都已经过期了，才点亮"需要重新登录"的提示 */
+        var o2 = read();
+        if (!(o2 && Number(o2.expires_at || 0) - Date.now() > 60000)) markExpired(true);
         throw e;
       });
     return refreshing;
