@@ -134,6 +134,8 @@
 
     var ok = 0, fail = 0, aborted = false;
     for (var i = 0; i < queue.length; i++){
+      /* 票据中途被清（续期失败）就立刻停下，别把剩下的都刷成"失败" */
+      if (typeof window.cdSignedIn === 'function' && !window.cdSignedIn()){ aborted = true; break; }
       els.pushTitle.textContent = '正在上传 ' + (i + 1) + ' / ' + queue.length + '…';
       var b = queue[i];
       try{
@@ -146,6 +148,7 @@
       } catch (e){
         fail++;
         if (/40[13]/.test(String((e && e.message) || ''))){ aborted = true; break; }
+        if (typeof window.cdSignedIn === 'function' && !window.cdSignedIn()){ aborted = true; break; }
       }
     }
 
