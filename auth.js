@@ -38,9 +38,9 @@
 
   function state() {
     var o = read();
-    if (o) return { on: true, email: o.email || '', uid: o.uid || '', expired: false };
     var ex = false;
     try { ex = localStorage.getItem(EXPKEY) === '1'; } catch (e) {}
+    if (o) return { on: true, email: o.email || '', uid: o.uid || '', expired: ex };
     return { on: false, email: '', uid: '', expired: ex };
   }
 
@@ -164,14 +164,10 @@
            如果票据已经被别的标签页或刚完成的登录换成新的了，
            这次旧请求失败不该把新票清掉——那正是"刚登录点同步就提示过期"的根因 */
         noteErr('续期失败 ' + (e && e.status ? e.status + ' ' : '') + (e && e.message ? e.message : e));
-        if (e && (e.status === 400 || e.status === 401)) {
-          var cur = read();
-          var replaced = !!(cur && cur.refresh_token && cur.refresh_token !== usedRt);
-          if (!replaced) {
-            write(null);
-            markExpired(true);
-          }
-        }
+        /* 续期没成也先别删票：票据留着，下一条请求还能再试一次，
+           成功了会自动把"过期"标记清掉。真失效时账号行会写明原因，
+           用户点一下重新登录即可，不需要被反复踢下线 */
+        markExpired(true);
         throw e;
       });
     return refreshing;
