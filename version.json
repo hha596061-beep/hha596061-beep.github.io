@@ -1,36 +1,36 @@
 {
-  "version": "1.6.1",
-  "versionCode": 22,
-  "publishedAt": "2026-12-25 18:40",
-  "notes": "修好轻量更新报「Invalid package」的问题：更新包落盘改名后再替换，安装时不再失败；同时也修好了收藏上云。",
+  "version": "1.6.2",
+  "versionCode": 23,
+  "publishedAt": "2026-12-25 18:55",
+  "notes": "推送成功后收藏角标会立刻变成「云端」，不再一直显示「本机」；云端已有的网址也会自动认领。",
   "asar": {
-    "version": "1.6.1",
+    "version": "1.6.2",
     "electron": "31.7.7",
-    "url": "https://aka.doubaocdn.com/s/2bD8wpYGzH",
-    "sha256": "9bd2860ebf7384cd22fd15f163805c1c21a4f98f784b9f7ede154751893f8290",
+    "url": "https://aka.doubaocdn.com/s/g3JSuBZhOn",
+    "sha256": "c13a0e87156621986c1079063fb229c0a870d970420cdb10a8b4a4e1e893ff62",
     "size": 105204,
     "notes": "轻量更新包：约 103 KB，只换程序本体，收藏和登录都不动。"
   },
   "android": {
-    "version": "1.6.1",
-    "versionCode": 22,
-    "url": "https://aka.doubaocdn.com/s/NFeu2YnUqn",
-    "sha256": "c40dff342a63a2a5086cb4d3f3a4a7116a134f3e877ecf8853c68d7dfd85438c",
-    "size": 2468024,
-    "notes": "同步通道修好了，收藏能正常上云。"
+    "version": "1.6.2",
+    "versionCode": 23,
+    "url": "https://aka.doubaocdn.com/s/i1VLnkE6W0",
+    "sha256": "ef18e431f70a1c0ae7d24d7b37d51abb08d92ae2891f2e7401f05a20778695e1",
+    "size": 2468023,
+    "notes": "角标显示修正，推送成功即显示云端。"
   },
   "desktop": {
-    "version": "1.6.1",
-    "url": "https://aka.doubaocdn.com/s/CbNkcX1twl",
-    "sha256": "b520c2b1aff3f4d89f8da3a52558774b34b8a44ded88ea808e3690a1cab9e3b5",
-    "size": 71534065,
-    "notes": "轻量更新已可用，之后的更新只下约 100 KB。"
+    "version": "1.6.2",
+    "url": "https://aka.doubaocdn.com/s/Vse7OPPj6o",
+    "sha256": "26dd0bac787ded237bbfceef00c6dbc8df7722a619578ba2597ec19f9e7ff2ff",
+    "size": 71534015,
+    "notes": "角标显示修正；之后的更新只下约 100 KB。"
   },
   "desktopPortable": {
-    "version": "1.6.1",
-    "url": "https://aka.doubaocdn.com/s/Bvq8oZkV3M",
-    "sha256": "0223d1ef982449c8c586979c07add1fecb1ed9907b6fb9312ab8f9a5beb598aa",
-    "size": 71276836,
+    "version": "1.6.2",
+    "url": "https://aka.doubaocdn.com/s/oz2xtRtcwk",
+    "sha256": "4d8e4dcdab04e1c5e97e33c0fc42fa83ec1f6103e332fa34d44462ace7798642",
+    "size": 71276831,
     "notes": "便携版需手动替换文件，建议换成安装版以享受轻量更新。"
   }
 }
