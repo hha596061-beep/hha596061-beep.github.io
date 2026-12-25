@@ -1,36 +1,36 @@
 {
-  "version": "1.6.0",
-  "versionCode": 21,
-  "publishedAt": "2026-12-25 18:20",
-  "notes": "修好了「点推送到云端没反应」：收藏上云改成和标签、备忘走同一条已验证可用的通道，整份一次写入，不再一条条试。",
+  "version": "1.6.1",
+  "versionCode": 22,
+  "publishedAt": "2026-12-25 18:40",
+  "notes": "修好轻量更新报「Invalid package」的问题：更新包落盘改名后再替换，安装时不再失败；同时也修好了收藏上云。",
   "asar": {
-    "version": "1.6.0",
+    "version": "1.6.1",
     "electron": "31.7.7",
-    "url": "https://aka.doubaocdn.com/s/K3Y5QOLMrF",
-    "sha256": "5081d2dc5b5511cb45c91625a2a88d8460d7f9812d3319add1e32e9a597a5cf6",
-    "size": 104376,
-    "notes": "轻量更新包：只替换程序本体，约 102 KB，秒下秒装，收藏和登录都不动。"
+    "url": "https://aka.doubaocdn.com/s/2bD8wpYGzH",
+    "sha256": "9bd2860ebf7384cd22fd15f163805c1c21a4f98f784b9f7ede154751893f8290",
+    "size": 105204,
+    "notes": "轻量更新包：约 103 KB，只换程序本体，收藏和登录都不动。"
   },
   "android": {
-    "version": "1.6.0",
-    "versionCode": 21,
-    "url": "https://aka.doubaocdn.com/s/bKV7BRF6tZ",
-    "sha256": "ad7c4a98aeeca11e446c6867c4ec21a74181ff1859ff5097cc94fc41a79a126d",
-    "size": 2468027,
-    "notes": "同步通道修好了，收藏能正常上云、多设备能看到。"
+    "version": "1.6.1",
+    "versionCode": 22,
+    "url": "https://aka.doubaocdn.com/s/NFeu2YnUqn",
+    "sha256": "c40dff342a63a2a5086cb4d3f3a4a7116a134f3e877ecf8853c68d7dfd85438c",
+    "size": 2468024,
+    "notes": "同步通道修好了，收藏能正常上云。"
   },
   "desktop": {
-    "version": "1.6.0",
-    "url": "https://aka.doubaocdn.com/s/sq3mk1hGJh",
-    "sha256": "328d131acb7eeb75a6c3e4a04e5b8aca8a502ac7363a35f02b94002eaa90b739",
-    "size": 71533680,
-    "notes": "同步通道修好了，装一次之后续更新只下约 100 KB。"
+    "version": "1.6.1",
+    "url": "https://aka.doubaocdn.com/s/CbNkcX1twl",
+    "sha256": "b520c2b1aff3f4d89f8da3a52558774b34b8a44ded88ea808e3690a1cab9e3b5",
+    "size": 71534065,
+    "notes": "轻量更新已可用，之后的更新只下约 100 KB。"
   },
   "desktopPortable": {
-    "version": "1.6.0",
-    "url": "https://aka.doubaocdn.com/s/NRSWBUim48",
-    "sha256": "eb30a1f8c1d1e393f85d251dff373d7c59565d1bf87e59c41f2bb37791e87647",
-    "size": 71276462,
-    "notes": "便携版仍需手动替换文件，建议换成安装版以享受轻量更新。"
+    "version": "1.6.1",
+    "url": "https://aka.doubaocdn.com/s/Bvq8oZkV3M",
+    "sha256": "0223d1ef982449c8c586979c07add1fecb1ed9907b6fb9312ab8f9a5beb598aa",
+    "size": 71276836,
+    "notes": "便携版需手动替换文件，建议换成安装版以享受轻量更新。"
   }
 }
