@@ -421,8 +421,8 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
   }, true);
   var NEED = [
     { p: 'config.js?v=' + CFG, t: function(){ return typeof window.cdSignedIn === 'function'; } },
-    { p: 'auth.js?v=6',        t: function(){ return !!window.cdAuth; } },
-    { p: 'panel.js?v=3',       t: function(){ return !!document.getElementById('cdDockBtn'); } },
+    { p: 'auth.js?v=7',        t: function(){ return !!window.cdAuth; } },
+    { p: 'panel.js?v=4',       t: function(){ return !!document.getElementById('cdDockBtn'); } },
     { p: 'sync.js?v=5',        t: function(){ return typeof window.cdSync === 'object' || typeof window.cdSync === 'function'; } },
     { p: 'memo.js?v=4',        t: function(){ return typeof window.cdMemoRefresh === 'function'; } },
     { p: 'fix-scroll.js?v=3',  t: function(){ return !!document.getElementById('cdFixScrollStyle'); } }
@@ -680,8 +680,8 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
 <div class="toast" id="toast"><i class="d"></i><span id="toastTxt"></span></div>
 
 <script src="plus.js?v=1"></script>
-<script src="config.js?v=20261225b"></script>
-<script src="auth.js?v=6"></script>
+<script src="config.js?v=20261225c"></script>
+<script src="auth.js?v=7"></script>
 <script src="fix-scroll.js?v=3"></script>
 <script src="sync.js?v=5"></script>
 <script>
@@ -1278,13 +1278,41 @@ async function cloudPull(){
   saveBm();
   return rows.length;
 }
+/* 书签表写不进去时的兜底：并进同步文档，走已验证可写的 sync_docs。
+   这样即使收藏表的行级权限出了岔子，本机收藏也能照样上云。 */
+async function cloudAddViaDoc(item){
+  const KEY = 'currency-desk.bookmarks.v2';
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch(e){ arr = []; }
+  if (!Array.isArray(arr)) arr = [];
+  const u = ukey(item.url);
+  if (!arr.some(x => x && ukey(x.url) === u)){
+    arr.push({ id: item.id || ('m' + Date.now()), title: item.title, url: item.url, note: item.note || '', tag: item.tag || '其他', created: item.created || new Date().toISOString() });
+    try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch(e){}
+  }
+  const r = await fetch(CLOUD.url.replace(/\/+$/, '') + '/rest/v1/sync_docs?on_conflict=user_id,doc_key', {
+    method: 'POST',
+    headers: cloudHead({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ doc_key: KEY, payload: localStorage.getItem(KEY), updated_at: new Date().toISOString() }])
+  });
+  if (!r.ok) throw new Error('doc ' + r.status);
+  return { id: item.id || 0, cid: 0, created: item.created || new Date().toISOString() };
+}
 async function cloudAdd(item){
   const r = await fetch(cloudBase(), {
     method: 'POST',
     headers: cloudHead({ Prefer: 'return=representation' }),
     body: JSON.stringify([{ title: item.title, url: item.url, note: item.note || '', tag: item.tag || '其他', owner_token: ownerToken() }])
   });
-  if (!r.ok) throw new Error('add ' + r.status);
+  if (!r.ok){
+    let t = '';
+    try { t = String(await r.text()).replace(/\s+/g, ' ').slice(0, 140); } catch(e){}
+    /* 收藏表被拒（401/403）就改走同步文档，别让用户卡在这条路上 */
+    if (r.status === 401 || r.status === 403){
+      try { return await cloudAddViaDoc(item); } catch(e2){}
+    }
+    throw new Error('add ' + r.status + (t ? ' ' + t : ''));
+  }
   const rows = await r.json();
   /* 没登录时统一出口会返回空数组（只存本机），这里当作未授权中断，
      避免一路刷成"失败"却看不出是登录问题 */

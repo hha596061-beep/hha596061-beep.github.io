@@ -9,6 +9,7 @@
   var LASTKEY = 'currency-desk.auth.lastmail.v1';   /* 记住上次用过的邮箱 */
   var EXPKEY = 'currency-desk.auth.expired.v1';     /* 登录过期标记 */
   var SYNCAT = 'currency-desk.sync.at.v1';          /* 上次同步时间（sync.js 写入） */
+  var ERRKEY = 'currency-desk.auth.err.v1';         /* 最近一次账号/续期的失败原因 */
 
   function cfg() {
     var c = window.CLOUD || {};
@@ -47,10 +48,20 @@
     try { if (v) localStorage.setItem(EXPKEY, '1'); else localStorage.removeItem(EXPKEY); } catch (e) {}
   }
 
-  /* 票据失效：清票据 + 打过期标记，界面据此提示重新登录 */
+  /* 票据失效：只打过期标记，票据本身留着。
+     留着的好处是下一次请求还能拿 refresh_token 自动续上，
+     不会出现"被踢下线→用户重登→又被踢"的来回。
+     真正不可恢复时（refresh 明确返回 invalid_grant），refresh() 才会清票。 */
   function expire() {
     markExpired(true);
-    write(null);
+  }
+
+  /* 最近一次续期/请求的失败原因，界面上要能看见，别只写"登录过期" */
+  function noteErr(msg) {
+    try { localStorage.setItem(ERRKEY, String(msg || '').slice(0, 200)); } catch (e) {}
+  }
+  function getErr() {
+    try { return localStorage.getItem(ERRKEY) || ''; } catch (e) { return ''; }
   }
 
   function lastMail() {
@@ -143,6 +154,8 @@
         /* 请求在飞的时候如果已经重新登录过，票据已被换成新的，
            别用这次旧续期的结果盖掉它 */
         var cur = read();
+        noteErr('');
+        markExpired(false);
         if (cur && cur.refresh_token && cur.refresh_token !== usedRt) return cur;
         return apply(s);
       }, function (e) {
@@ -150,6 +163,7 @@
         /* refresh_token 失效才清票据。但只清"我现在手上这张"：
            如果票据已经被别的标签页或刚完成的登录换成新的了，
            这次旧请求失败不该把新票清掉——那正是"刚登录点同步就提示过期"的根因 */
+        noteErr('续期失败 ' + (e && e.status ? e.status + ' ' : '') + (e && e.message ? e.message : e));
         if (e && (e.status === 400 || e.status === 401)) {
           var cur = read();
           var replaced = !!(cur && cur.refresh_token && cur.refresh_token !== usedRt);
@@ -541,6 +555,7 @@
     refresh: refresh,
     ensure: ensure,
     sendCode: sendCode,
-    verifyCode: verifyCode
+    verifyCode: verifyCode,
+    lastError: getErr
   };
 })();

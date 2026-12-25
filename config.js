@@ -1244,7 +1244,7 @@ window.CLOUD = {
     buildUI();
     bindMobileTools();
 
-    ['memo.js?v=4', 'panel.js?v=3', 'time.js'].forEach(function (f) {
+    ['memo.js?v=4', 'panel.js?v=4', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;
@@ -1259,14 +1259,17 @@ window.CLOUD = {
        重放还失败才判定登录真的失效，清票据并提示重新登录。 */
     async function cloudFetch(input, init){
       var r = await rawFetch(input, init);
-      if (r.status !== 401 && r.status !== 403) return r;
+      /* 只有 401 才是"票据不被接受"，才值得去续期。
+         403 是云端按规则拒绝（权限 / RLS），续期救不了，
+         更不能因此清掉登录态——那正是"点一次同步就被踢下线"的来源 */
+      if (r.status !== 401) return r;
       var A = window.cdAuth;
       if (!A || typeof A.ensure !== 'function') return r;
       try {
         await A.ensure(true);
       } catch (e) {
-        try { A.expire(); } catch (e2) {}
-        say('登录已过期，重新登录后会自动接上云端');
+        /* 续期没成：不清票、不打过期标记，票据留着下一次接着续，
+           不需要用户重新登录 */
         return r;
       }
       var t = tokenNow();
@@ -1277,10 +1280,6 @@ window.CLOUD = {
       if (hh) { hh.set('Authorization', 'Bearer ' + t); ni.headers = hh; }
       var r2;
       try { r2 = await rawFetch(input, ni); } catch (e) { return r; }
-      if (r2.status === 401 || r2.status === 403) {
-        try { A.expire(); } catch (e3) {}
-        say('登录已过期，重新登录后会自动接上云端');
-      }
       return r2;
     }
 
