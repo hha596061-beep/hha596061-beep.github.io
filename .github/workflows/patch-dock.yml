@@ -1,35 +1,27 @@
-name: Patch Dock (check update)
-
+name: patch-dock
 on:
   workflow_dispatch:
   push:
     paths:
       - '.github/scripts/patch-dock.mjs'
       - '.github/workflows/patch-dock.yml'
-
 permissions:
   contents: write
-
 jobs:
-  patch:
+  run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Patch site files
+      - name: Apply patch
         run: node .github/scripts/patch-dock.mjs || true
-      - name: Commit if changed
+      - name: Commit
         run: |
-          git config user.name "desk-bot"
-          git config user.email "desk-bot@users.noreply.github.com"
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then
-            echo "no change"
-          else
-            git commit -m "build: 同步站点文件（账号登录）"
-            git push
-          fi
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "build: 同步站点文件（账号登录）" && git push; fi
