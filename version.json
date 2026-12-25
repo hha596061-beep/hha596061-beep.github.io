@@ -1,28 +1,28 @@
 {
-  "version": "1.4.0",
-  "versionCode": 18,
-  "publishedAt": "2026-12-25 11:55",
-  "notes": "下载更新改成多路并行：单条连接被限速时，八路同时拉，实际下同样的包快了好几倍。安装包本身也压小了，从 78MB 降到 71MB。",
+  "version": "1.4.1",
+  "versionCode": 19,
+  "publishedAt": "2026-12-25 12:10",
+  "notes": "下载并发从 8 路提到 24 路（实测 20 路以上到顶，再多反而变慢），同样 71MB 的包从 28 秒缩到 17 秒左右。",
   "android": {
-    "version": "1.4.0",
-    "versionCode": 18,
-    "url": "https://aka.doubaocdn.com/s/zte6YiOyTj",
-    "sha256": "da7eda259e217c7200f3e96bf87f70a972bdbdd2464d91658a9f390dac230cde",
-    "size": 2468026,
+    "version": "1.4.1",
+    "versionCode": 19,
+    "url": "https://aka.doubaocdn.com/s/NaqP6aclEb",
+    "sha256": "249ee84a095a1c192a0a2ca751fca3f6be24d52e9c3914b5be3598cbf83b2d84",
+    "size": 2468025,
     "notes": "启动时自动清掉旧的网页缓存和旧 Service Worker，换成新版页面；书签改成并集合并，不用反复登录。"
   },
   "desktop": {
-    "version": "1.4.0",
-    "url": "https://aka.doubaocdn.com/s/fgsRVlxB97",
-    "sha256": "55bb7b7c305f235ca4817c51f8f7c34a2737244e8f64c4f4759993268117511b",
-    "size": 71532530,
-    "notes": "更新包改成八路并行下载，速度是原来的数倍；安装包体积降到 71MB。"
+    "version": "1.4.1",
+    "url": "https://aka.doubaocdn.com/s/0LsYUdFNby",
+    "sha256": "68ac6254ee9a12c74320aa7ef8f8bef5e5798cab9be9a37096161dec3b7e414e",
+    "size": 71532555,
+    "notes": "更新包改成 24 路并行下载，71MB 约 17 秒下完。"
   },
   "desktopPortable": {
-    "version": "1.4.0",
-    "url": "https://aka.doubaocdn.com/s/lEF5hwtycY",
-    "sha256": "0b9044447d907f5576464e869ab54c1e540432d1d20f76702fdd11a02aae2838",
-    "size": 71275346,
-    "notes": "更新包改成八路并行下载，速度是原来的数倍；安装包体积降到 71MB。"
+    "version": "1.4.1",
+    "url": "https://aka.doubaocdn.com/s/AHfrGISzkd",
+    "sha256": "9015c0f7ad926a27847de05b1df0f4a0a78581f519ee697a176517d8c96aa850",
+    "size": 71275362,
+    "notes": "更新包改成 24 路并行下载，71MB 约 17 秒下完。"
   }
 }
