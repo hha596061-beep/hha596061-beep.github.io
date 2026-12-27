@@ -309,20 +309,49 @@ window.CLOUD = {
     return b.src === 'cloud';
   }
 
+  /* 当前账号本机票据 */
+  function tokenOf(){
+    try {
+      var s = JSON.parse(localStorage.getItem('currency-desk.auth.v1') || 'null');
+      return (s && s.access_token) ? s.access_token : '';
+    } catch (e) { return ''; }
+  }
+
+  /* 云端"哪些网址真的在这个账号里"的唯一判据：
+     读自己账号在 sync_docs 里的收藏文档，不再读那张公开的旧表
+     （旧表对匿名可读，会把别人的/历史的行算进来，造成"没登录也显示云端 47"
+      以及"推上去说已上云、刷新又变回本机"） */
   async function loadCloudSet(){
     if (!cloudEnabled()) return;
+    var tk = tokenOf();
+    if (!tk){ cloudSet = {}; repairSrc(); decorate(); return; }
     try{
-      if (typeof cloudBase !== 'function' || typeof cloudHead !== 'function') return;
-      var r = await fetch(cloudBase() + '?select=url', { headers: cloudHead(), cache: 'no-store' });
+      var base = String((window.CLOUD && window.CLOUD.url) || '').replace(/\/+$/, '');
+      if (!base) return;
+      var u = base + '/rest/v1/sync_docs?select=payload&doc_key=eq.'
+        + encodeURIComponent('currency-desk.bookmarks.v2');
+      var r = await fetch(u, {
+        cache: 'no-store',
+        headers: { apikey: String(window.CLOUD.key || ''), Authorization: 'Bearer ' + tk }
+      });
+      /* 401 只是票据需要续期，不能把已经算好的结果清空，否则角标会来回跳 */
+      if (r.status === 401) return;
       if (!r.ok) return;
       var rows = await r.json();
+      var arr = [];
+      try { arr = JSON.parse((rows && rows[0] && rows[0].payload) || '[]') || []; } catch (e1) { arr = []; }
+      if (!Array.isArray(arr)) arr = (arr && Array.isArray(arr.list)) ? arr.list : [];
       var s = {};
-      (rows || []).forEach(function (x) { if (x && x.url) s[keyOfUrl(x.url)] = 1; });
+      arr.forEach(function (x) { if (x && x.url) s[keyOfUrl(x.url)] = 1; });
       cloudSet = s;
       repairSrc();
       decorate();
     } catch (e) {}
   }
+
+  /* 给面板等其它脚本共用，避免各自再拼一遍请求 */
+  window.cdCloudSet = function () { return cloudSet; };
+  window.cdRefreshCloudSet = function () { return loadCloudSet(); };
 
   /* 云端已经没有、但本地还标着 cloud 的条目，退回本机 */
   function repairSrc(){
@@ -1321,7 +1350,7 @@ window.CLOUD = {
     buildUI();
     bindMobileTools();
 
-    ['memo.js?v=4', 'panel.js?v=8', 'time.js'].forEach(function (f) {
+    ['memo.js?v=4', 'panel.js?v=10', 'time.js'].forEach(function (f) {
       var s = document.createElement('script');
       s.src = f;
       s.async = false;

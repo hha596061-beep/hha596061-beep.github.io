@@ -1,5 +1,7 @@
 /* 右下角可折叠工具浮层：推本机到云端 / 备份数据 / 恢复备份 / 清除本地网址 */
 (function () {
+  /* 加载自检与 config.js 都会引入本文件，重复执行会多挂一个浮层，先挡一道 */
+  if (document.getElementById('cdDockBtn')) return;
   var REMOVED_KEY = 'currency-desk.removed-shared.v1';
   var BM_KEY = 'currency-desk.bookmarks.v2';
   var TAG_KEY = 'currency-desk.tags.v1';
@@ -58,6 +60,12 @@
 
   function locals(){
     if (typeof bookmarks === 'undefined' || !Array.isArray(bookmarks)) return [];
+    /* 与首页角标同一判据：以"这个账号的云端文档里有没有这条"为准。
+       只在拿不到云端结果时才退回本地标记，避免两处口径不一致 */
+    var cs = (typeof window.cdCloudSet === 'function') ? window.cdCloudSet() : null;
+    if (cs && typeof cs === 'object'){
+      return bookmarks.filter(function (b) { return b && b.url && !cs[keyOf(b.url)]; });
+    }
     return bookmarks.filter(function (b) { return b && b.src !== 'cloud'; });
   }
 
@@ -101,18 +109,6 @@
   }
 
   /* ---------- 推本机到云端 ---------- */
-  async function cloudUrlSet(){
-    try{
-      if (typeof cloudBase !== 'function' || typeof cloudHead !== 'function') return null;
-      var r = await fetch(cloudBase() + '?select=url', { headers: cloudHead(), cache: 'no-store' });
-      if (!r.ok) return null;
-      var rows = await r.json();
-      var s = {};
-      (rows || []).forEach(function (x) { if (x && x.url) s[keyOf(x.url)] = 1; });
-      return s;
-    } catch (e){ return null; }
-  }
-
     async function pushLocal(){
     var list = locals();
     if (!list.length){ say('没有待上传的网址'); return; }
@@ -136,11 +132,11 @@
       errMsg = String((e && e.message) || e).replace(/^doc\s*/, '');
     }
 
-    /* 推成功了就把这几条标成云端，角标当场跟着变，不用等下一轮同步 */
+    /* 推完以云端真实内容重算一次角标，避免"说上云了、界面还写本机" */
     if (!errMsg){
-      try{
-        locals().forEach(function (b) { b.src = 'cloud'; });
-      }catch(e){}
+      if (typeof window.cdRefreshCloudSet === 'function'){
+        try { await window.cdRefreshCloudSet(); } catch (e1) {}
+      }
     }
 
     els.pushTitle.textContent = old;
