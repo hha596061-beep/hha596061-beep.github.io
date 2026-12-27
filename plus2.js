@@ -349,7 +349,7 @@
           探出来必然是失败 —— 中国人民银行那条就是这么被误标"打不开"的。
        2) 内网/PNA、跨域资源策略(CORP)、DNS 秒答失败，都会在几百毫秒内
           直接 reject，同样不代表网站挂了（github、stackoverflow 就是这种）。
-       所以只把"整整等满 7 秒都没动静"算没响应，其余失败一律不下结论。 */
+       所以只把"整整等满 12 秒都没动静"算没响应（国内线路慢的站不会被误标），其余失败一律不下结论。 */
     async function worker() {
       while (queue.length) {
         var b = queue.shift();
@@ -363,12 +363,12 @@
         }
         var t0 = Date.now();
         try {
-          await fetch(u, { mode: 'no-cors', cache: 'no-store', signal: abortAfter(7000) });
+          await fetch(u, { mode: 'no-cors', cache: 'no-store', signal: abortAfter(12000) });
           ok = true;
         } catch (e) { ok = false; }
         ms = Date.now() - t0;
         done++;
-        if (!ok && ms >= 6200) dead.push(keyOf(u));
+        if (!ok && ms >= 11000) dead.push(keyOf(u));
         else if (!ok) unsure++;
         say('正在检查 ' + done + ' / ' + all.length);
       }
@@ -381,7 +381,7 @@
     if (btn) { btn.classList.remove('cd-busy'); say('逐个探测收藏的网址还能不能打开'); }
     paintDead();
     var msg = dead.length
-      ? ('检查完了：' + dead.length + ' 条 7 秒没响应，已标「没响应」')
+      ? ('检查完了：' + dead.length + ' 条 12 秒没响应，已标「没响应」')
       : '检查完了：全部有响应';
     if (skip) msg += '；' + skip + ' 条 http 网址浏览器不检测';
     if (unsure) msg += '；' + unsure + ' 条被浏览器限制，未判定';
