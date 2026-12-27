@@ -185,9 +185,12 @@
   if (a && typeof a.checkUpdate === 'function') { try { a.checkUpdate(); return; } catch (e) {} }
   var d = window.deskws;
   if (d && typeof d.checkUpdate === 'function') { try { d.checkUpdate(); return; } catch (e) {} }
+  /* 网页版交给 config.js 里的深色卡片：原来这里用 confirm() 弹框，
+     浏览器会同步阻塞整个页面（手机上表现为点了没反应、整页点不动），必须去掉 */
+  if (typeof window.cdCheckUpdate === 'function') { try { window.cdCheckUpdate(); return; } catch (e) {} }
   tip('正在检查更新…');
   fetch('version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (v) {
-    var _m = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''), _t = _m ? (v.android || null) : (v.desktop || null); if (_t && _t.url) { if (confirm('最新 App 版本 v' + (_t.version || '') + '，点「确定」开始下载安装包')) { window.location.href = _t.url; } } else { tip('网页版打开即最新'); }
+    tip('当前线上版本 v' + (v.version || '') + ' · 网页版打开即最新');
   }).catch(function () { tip('检查失败，请稍后再试'); });
 }
 function doInstall() {

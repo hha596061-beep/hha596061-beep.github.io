@@ -1147,7 +1147,7 @@ window.CLOUD = {
     document.head.appendChild(st);
   }
 
-  function showUpdateCard(info, cur){
+  function __cardBase(info, cur, dl, dlVer){
     ensureUpdStyle();
     var old = document.getElementById('cdUpdMask');
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -1167,6 +1167,7 @@ window.CLOUD = {
       + (at ? '<div class="l"><span>最近发布</span><b>' + escHtml(at) + '</b></div>' : '')
       + (note ? '<div class="n">' + escHtml(note) + '</div>'
               : '<div class="n">网页版每次打开都会自动拉取最新文件，无需手动安装。</div>')
+      + (dl ? '<a class="ok" href="' + escHtml(dl) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:8px">下载安装包' + (dlVer ? ' v' + escHtml(dlVer) : '') + '</a>' : '')
       + '<button class="ok" type="button">好</button></div>';
     document.body.appendChild(mask);
     requestAnimationFrame(function () { mask.classList.add('on'); });
@@ -1178,17 +1179,31 @@ window.CLOUD = {
     mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
   }
 
+  /* 网页版（不在 App 壳里）给一个安装包入口，手机上给 APK、电脑上给安装版，
+     原来这里是 window.confirm 弹框，浏览器会把整页卡住，换成卡片里的一行链接 */
+  function showUpdateCard(info, cur){
+    var isShell = !!(window.deskws || window.DeskWSApp);
+    var mob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    var t = isShell ? null : (mob ? (info && info.android) : (info && info.desktop));
+    var dl = (t && t.url) ? String(t.url) : '';
+    var dlVer = (t && t.version) ? String(t.version) : '';
+    __cardBase(info, cur, dl, dlVer);
+  }
+
   function checkUpdateSelf(){
     var a = window.deskws || window.DeskWSApp;
     if (a && typeof a.checkUpdate === 'function') { try { a.checkUpdate(); return; } catch (e) {} }
     var cur = '';
     try { if (window.deskws && window.deskws.appVersion) cur = String(window.deskws.appVersion() || ''); } catch (e) {}
+    if (!cur) { try { cur = String(window.__cdVer || ''); } catch (e) {} }
     say('正在检查更新…');
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (v) { showUpdateCard(v, cur); })
       .catch(function () { say('检查失败，请稍后再试'); });
   }
+
+  window.cdCheckUpdate = checkUpdateSelf;
 
   function buildMePage(page){
     var items = [
