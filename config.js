@@ -654,6 +654,9 @@ window.CLOUD = {
       if (Date.now() < suppressTapUntil) return;
       var b = bmById(id);
       if (!b || !b.url) return;
+      /* 轻点卡片是最常用的打开方式，这里也必须记一笔，
+         否则「最近打开」只有点「打开」按钮才有记录，一直是空的 */
+      try { pushRecent(b); } catch (err) {}
       openNative(b.url);
     }, { passive: true });
 
@@ -960,8 +963,82 @@ window.CLOUD = {
     if (mobileToolsOn()) mountMobileTools();
     else unmountMobileTools();
   }
+  /* ——— 手机端下拉刷新 ———
+     壳里的 SwipeRefreshLayout 已因为"上滑被误判成下拉"被删掉，
+     网页这边自己接：只在页面已滚到顶、单指往下拖时触发，
+     手指往上滑、横向滑动、卡片长按拖拽一律不管。 */
+  var ptrBound = false;
+  function bindPullRefresh(){
+    if (ptrBound || document.getElementById('cdPtrHint')) return;
+    ptrBound = true;
+    var hint = document.createElement('div');
+    hint.id = 'cdPtrHint';
+    hint.style.cssText = 'position:fixed;left:50%;top:6px;transform:translate(-50%,-30px);z-index:9999;'
+      + 'padding:7px 14px;border-radius:999px;font-size:12.5px;letter-spacing:.06em;'
+      + 'background:linear-gradient(150deg,rgba(55,169,245,.92),rgba(61,220,151,.9));color:#04121a;'
+      + 'font-weight:600;box-shadow:0 10px 24px -12px rgba(0,0,0,.8);opacity:0;'
+      + 'transition:opacity .16s,transform .16s;pointer-events:none;white-space:nowrap';
+    hint.textContent = '下拉刷新';
+    document.body.appendChild(hint);
+    var S = null;
+    function show(t, lift){
+      hint.textContent = t;
+      hint.style.opacity = '1';
+      hint.style.transform = 'translate(-50%,0)';
+      if (lift) hint.style.transform = 'translate(-50%,0) scale(.98)';
+    }
+    function hide(){
+      hint.style.opacity = '0';
+      hint.style.transform = 'translate(-50%,-30px)';
+    }
+    function pageOf(el){
+      while (el && el !== document.body) {
+        if (el.classList && el.classList.contains('mpage')) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { S = null; return; }
+      var t = e.target;
+      if (t && t.closest && t.closest('input, textarea, select, .cd-note-edit')) { S = null; return; }
+      if (typeof dragging !== 'undefined' && dragging) { S = null; return; }
+      var p = pageOf(e.target);
+      if (!p) { S = null; return; }
+      if (p.scrollTop > 0) { S = null; return; }
+      S = { p: p, y: e.touches[0].clientY, x: e.touches[0].clientX, on: false };
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!S || e.touches.length !== 1) return;
+      var tp = e.touches[0];
+      var dy = tp.clientY - S.y, dx = Math.abs(tp.clientX - S.x);
+      if (!S.on) {
+        if (dy < 8) return;
+        if (dx > Math.abs(dy)) { S = null; return; }
+        if (S.p.scrollTop > 0) { S = null; return; }
+        S.on = true;
+        show('下拉刷新');
+      }
+      if (e.cancelable) e.preventDefault();
+      show(dy > 88 ? '松手刷新' : '下拉刷新');
+    }, { passive: false });
+    document.addEventListener('touchend', function () {
+      if (!S) return;
+      var st = S; S = null;
+      if (!st.on) { hide(); return; }
+      var last = hint.textContent;
+      if (last === '松手刷新') {
+        show('正在刷新…');
+        try { if (navigator.vibrate) navigator.vibrate(9); } catch (e) {}
+        setTimeout(function () { try { location.reload(); } catch (e) {} }, 220);
+      } else hide();
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () { S = null; hide(); }, { passive: true });
+  }
+
   function bindMobileTools(){
     buildMobileTabs();
+    bindPullRefresh();
     syncMobileTools();
     hookRecent();
     renderRecent();

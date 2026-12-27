@@ -71,11 +71,18 @@
   function writeJson(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   function refreshCount(){
-    if (els.sub) {
-      var n = locals().length;
-      els.sub.textContent = n
-        ? ('把 ' + n + ' 条只在本机的收藏发布到云端')
+    var n0 = locals().length;
+    /* 这里原来错写到 els.sub（「清除本地网址」的说明位），
+       结果危险操作那一行显示成"把 N 条收藏发布到云端"，容易误点。 */
+    if (els.pushSub) {
+      els.pushSub.textContent = n0
+        ? ('把 ' + n0 + ' 条只在本机的收藏发布到云端')
         : '当前没有待上传的本地网址';
+    }
+    if (els.sub) {
+      els.sub.textContent = n0
+        ? ('删掉 ' + n0 + ' 条只在本机、未上云端的收藏')
+        : '本机收藏都已上云端，没有可清除的';
     }
     if (els.bakSub) {
       var total = 0;

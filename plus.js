@@ -426,7 +426,7 @@ body.appendChild(upd);
   function loadB() {
     if (G('cdpPlus2')) return;
     var s = document.createElement('script');
-    s.id = 'cdpPlus2'; s.src = 'plus2.js?v=1'; s.async = false;
+    s.id = 'cdpPlus2'; s.src = 'plus2.js?v=2'; s.async = false;
     document.head.appendChild(s);
   }
 

@@ -311,7 +311,11 @@
   /* ================= 失效自检 ================= */
   function deadMap() {
     var a = lsj(K.dead, []), m = {};
-    if (Array.isArray(a)) a.forEach(function (u) { m[String(u)] = 1; });
+    if (Array.isArray(a)) a.forEach(function (u) {
+      /* 历史上被误标的 http 目标不再显示，避免"中国人民银行打不开"这种错标一直挂着 */
+      var s = String(u);
+      if (/^https:\/\//i.test(s)) m[s] = 1;
+    });
     return m;
   }
   function paintDead() {
@@ -325,7 +329,7 @@
       var tg = c.querySelector('.cdp-dead-tag');
       if (bad && !tg) {
         var s = mk('span', 'cdp-dead-tag');
-        s.textContent = '打不开';
+        s.textContent = '没响应';
         c.appendChild(s);
       } else if (!bad && tg) tg.parentNode.removeChild(tg);
     }
@@ -339,18 +343,33 @@
     var btn = G('cdpCheck');
     var say = function (t) { var i = btn && btn.querySelector('i'); if (i) i.textContent = t; };
     if (btn) btn.classList.add('cd-busy');
-    var dead = [], queue = all.slice(0), done = 0;
+    var dead = [], queue = all.slice(0), done = 0, skip = 0, unsure = 0;
+    /* 探测原则（踩过的坑都在这）：
+       1) http:// 的地址在 https 页面里会被浏览器按"混合内容"直接拦，
+          探出来必然是失败 —— 中国人民银行那条就是这么被误标"打不开"的。
+       2) 内网/PNA、跨域资源策略(CORP)、DNS 秒答失败，都会在几百毫秒内
+          直接 reject，同样不代表网站挂了（github、stackoverflow 就是这种）。
+       所以只把"整整等满 7 秒都没动静"算没响应，其余失败一律不下结论。 */
     async function worker() {
       while (queue.length) {
         var b = queue.shift();
         if (!b) continue;
-        var ok = false;
+        var u = String(b.url || '');
+        var ok = false, ms = 0;
+        if (!/^https:\/\//i.test(u)) {
+          skip++; done++;
+          say('正在检查 ' + done + ' / ' + all.length);
+          continue;
+        }
+        var t0 = Date.now();
         try {
-          await fetch(b.url, { mode: 'no-cors', cache: 'no-store', signal: abortAfter(7000) });
+          await fetch(u, { mode: 'no-cors', cache: 'no-store', signal: abortAfter(7000) });
           ok = true;
         } catch (e) { ok = false; }
+        ms = Date.now() - t0;
         done++;
-        if (!ok) dead.push(keyOf(b.url));
+        if (!ok && ms >= 6200) dead.push(keyOf(u));
+        else if (!ok) unsure++;
         say('正在检查 ' + done + ' / ' + all.length);
       }
     }
@@ -361,7 +380,12 @@
     checking = false;
     if (btn) { btn.classList.remove('cd-busy'); say('逐个探测收藏的网址还能不能打开'); }
     paintDead();
-    tip(dead.length ? ('检查完了：' + dead.length + ' 条没响应，已标「打不开」') : '检查完了：全部有响应');
+    var msg = dead.length
+      ? ('检查完了：' + dead.length + ' 条 7 秒没响应，已标「没响应」')
+      : '检查完了：全部有响应';
+    if (skip) msg += '；' + skip + ' 条 http 网址浏览器不检测';
+    if (unsure) msg += '；' + unsure + ' 条被浏览器限制，未判定';
+    tip(msg);
   }
 
   /* ================= 汇率工具箱 ================= */

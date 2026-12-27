@@ -408,7 +408,7 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
    页面看着正常，但登录、同步、推送全都没反应。
    这里在加载后自检关键模块，缺哪个就带随机参数重拉一遍。 */
 (function () {
-  var CFG = '20261225b';
+  var CFG = '20261228a';
   window.__cdErr = [];
   window.__cdSelf = { runs: 0, missing: [], loaded: [], failed: [] };
   window.addEventListener('error', function (ev) {
@@ -422,7 +422,7 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
   var NEED = [
     { p: 'config.js?v=' + CFG, t: function(){ return typeof window.cdSignedIn === 'function'; } },
     { p: 'auth.js?v=9',        t: function(){ return !!window.cdAuth; } },
-    { p: 'panel.js?v=8',       t: function(){ return !!document.getElementById('cdDockBtn'); } },
+    { p: 'panel.js?v=9',       t: function(){ return !!document.getElementById('cdDockBtn'); } },
     { p: 'sync.js?v=9',        t: function(){ return typeof window.cdSync === 'object' || typeof window.cdSync === 'function'; } },
     { p: 'memo.js?v=4',        t: function(){ return typeof window.cdMemoRefresh === 'function'; } },
     { p: 'fix-scroll.js?v=3',  t: function(){ return !!document.getElementById('cdFixScrollStyle'); } }
@@ -710,7 +710,7 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
 <div class="toast" id="toast"><i class="d"></i><span id="toastTxt"></span></div>
 
 <script src="plus.js?v=1"></script>
-<script src="config.js?v=20261225e"></script>
+<script src="config.js?v=20261228a"></script>
 <script src="auth.js?v=9"></script>
 <script src="fix-scroll.js?v=3"></script>
 <script src="sync.js?v=9"></script>
@@ -839,6 +839,22 @@ async function fetchRates(manual){
         finish({ rates: r, name, at });
       }).catch(() => {});
     });
+    /* 第三源：jsDelivr 上的 currency-api。
+       国内访问稳定、带 CORS，上面两个源被网络掐掉时兜底，避免老显示"离线参考" */
+    fetchJson('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/cny.json', 4500)
+      .then(j => {
+        const src = j && j.cny;
+        if (!src) return;
+        const r = {};
+        Object.keys(src).forEach(k => {
+          const v = src[k];
+          if (/^[a-z]{3}$/.test(k) && typeof v === 'number' && v > 0) r[k.toUpperCase()] = v;
+        });
+        if (!Object.keys(r).length) return;
+        r.CNY = 1;
+        finish({ rates: r, name: 'currency-api', at: j.date ? new Date(j.date + 'T12:00:00Z') : new Date() });
+      })
+      .catch(() => {});
     setTimeout(() => finish(null), 4500);
   });
 
