@@ -381,9 +381,12 @@ function doInstall() {
       if (s) s.textContent = iconOn() ? '正在用网站自己的图标（点一下关掉）' : '现在用首字母色块（点一下开启）';
     };
 
-    var upd = act('cdpUpdate', '⟳', 'ok', '检查更新', '有新版就在应用里直接更新');
-upd.onclick = function () { doCheckUpdate(); };
-body.appendChild(upd);
+    /* 网页版打开即最新，不摆"检查更新"按钮；只有装成 App 才有这行 */
+    if (window.deskws || window.DeskWSApp) {
+      var upd = act('cdpUpdate', '⟳', 'ok', '检查更新', '有新版就在应用里直接更新');
+      upd.onclick = function () { doCheckUpdate(); };
+      body.appendChild(upd);
+    }
     return true;
   }
 

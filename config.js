@@ -1190,13 +1190,17 @@ window.CLOUD = {
   /* 网页版（不在 App 壳里）给一个安装包入口，手机上给 APK、电脑上给安装版，
      原来这里是 window.confirm 弹框，浏览器会把整页卡住，换成卡片里的一行链接 */
   function showUpdateCard(info, cur){
-    var isShell = !!(window.deskws || window.DeskWSApp);
+    var isShell = inShell();
     var mob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
     var t = isShell ? null : (mob ? (info && info.android) : (info && info.desktop));
     var dl = (t && t.url) ? String(t.url) : '';
     var dlVer = (t && t.version) ? String(t.version) : '';
     __cardBase(info, cur, dl, dlVer);
   }
+
+  /* 网页版没有"安装"这回事：打开就是最新，最多刷新一下。
+     所以"检查更新"只给 App 壳用，网页端不出现任何更新/下载入口 */
+  function inShell(){ return !!(window.deskws || window.DeskWSApp); }
 
   function checkUpdateSelf(){
     var a = window.deskws || window.DeskWSApp;
@@ -1219,12 +1223,13 @@ window.CLOUD = {
       { id: 'cdBackup', h: '数据', t: '备份数据', s: '导出全部收藏、标签、备忘为 JSON' },
       { id: 'cdRestore', h: '数据', t: '恢复数据', s: '从 JSON 备份恢复' },
       { id: 'cdCleanLocal', h: '数据', t: '清除本地网址', s: '删掉只在本地、未上云端的收藏' },
-      { id: 'cdpUpdate', h: '应用', t: '检查更新', s: '查看是否有新版本可用' },
+      { id: 'cdpUpdate', h: '应用', t: '检查更新', s: '有新版就在应用里直接更新', shellOnly: true },
       { id: 'cdReload', h: '应用', t: '刷新页面', s: '页面停在旧版时，点这里重新载入' }
     ];
     var groups = {}, order = [];
     items.forEach(function (it) {
       /* 「检查更新」「刷新页面」是自带能力，不依赖 plus.js 是否加载 */
+      if (it.shellOnly && !inShell()) return;
       if (it.id !== 'cdpUpdate' && it.id !== 'cdReload' && !document.getElementById(it.id)) return;
       if (!groups[it.h]) { groups[it.h] = []; order.push(it.h); }
       groups[it.h].push(it);
