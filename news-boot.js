@@ -1,12 +1,12 @@
-/* 每日新闻启动器（v30）：只负责把新闻模块挂上，逻辑、数据、正文分片都放在 CDN，改内容不用重新发站点 */
+/* 每日新闻启动器（v31）：只负责把新闻模块挂上，逻辑、数据、正文分片都放在 CDN，改内容不用重新发站点 */
 (function () {
   window.__cdNewsCfg = {
-    js:'https://aka.doubaocdn.com/s/o7gsokxweG',
+    js:'https://aka.doubaocdn.com/s/pZgexe1GaY',
     data:'https://aka.doubaocdn.com/s/uH2lzhq7ip',
     body:[
       'https://aka.doubaocdn.com/s/stD17Pvwob',
       'https://aka.doubaocdn.com/s/fwkoq5SGmh',
-      'https://aka.doubaocdn.com/s/nNTUINegi4',
+      'https://aka.doubaocdn.com/s/NTUINegi4',
       'https://aka.doubaocdn.com/s/OVRVBp1QJw',
       'https://aka.doubaocdn.com/s/o5dTXkph8N',
       'https://aka.doubaocdn.com/s/iNAgVcDUWz',

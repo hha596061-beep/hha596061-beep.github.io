@@ -78,12 +78,22 @@
   window.addEventListener('pageshow', inject);
 })();
 
-/* ——— 每日新闻模块 ——— */
+/* ——— 存长图模块（简报 / 备忘 / 收藏清单共用，放在 CDN） ——— */
+(function () {
+  if (window.cdPoster || document.getElementById('cdDeskTools')) return;
+  var s = document.createElement('script');
+  s.id = 'cdDeskTools';
+  s.src = 'https://aka.doubaocdn.com/s/K4yH5L0irb';
+  s.async = false;
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* ——— 每日新闻模块（启动器在 news-boot.js，模块和数据都在 CDN） ——— */
 (function () {
   if (window.cdNews || document.getElementById('cdNewsBoot')) return;
   var s = document.createElement('script');
   s.id = 'cdNewsBoot';
-  s.src = 'news-boot.js?v=30';
+  s.src = 'news-boot.js?v=31';
   s.async = false;
   (document.head || document.documentElement).appendChild(s);
 })();
