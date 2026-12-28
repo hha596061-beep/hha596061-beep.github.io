@@ -1,19 +1,19 @@
-/* 每日新闻启动器（v24）：只负责把新闻模块挂上，逻辑、数据、正文分片都放在 CDN，改内容不用重新发站点 */
+/* 每日新闻启动器（v25）：只负责把新闻模块挂上，逻辑、数据、正文分片都放在 CDN，改内容不用重新发站点 */
 (function () {
   window.__cdNewsCfg = {
-    js:'https://aka.doubaocdn.com/s/FfvaZQfYA0',
-    data:'https://aka.doubaocdn.com/s/8tULGB3QLa',
+    js:'https://aka.doubaocdn.com/s/YNIUvgp8yV',
+    data:'https://aka.doubaocdn.com/s/j8veFZVRSa',
     body:[
-      'https://aka.doubaocdn.com/s/Z8yVMoKGSL',
-      'https://aka.doubaocdn.com/s/84Fd7Ztkvm',
-      'https://aka.doubaocdn.com/s/mjgR2olMrz',
-      'https://aka.doubaocdn.com/s/5ldrboVMMt',
-      'https://aka.doubaocdn.com/s/z49Ag4xzkw',
-      'https://aka.doubaocdn.com/s/g6isMvPhF9',
-      'https://aka.doubaocdn.com/s/OAyWtqL0UB',
-      'https://aka.doubaocdn.com/s/Df679X4eha',
-      'https://aka.doubaocdn.com/s/qImjpFoas9',
-      'https://aka.doubaocdn.com/s/S27mefGReN'
+      'https://aka.doubaocdn.com/s/sp5yARTo4p',
+      'https://aka.doubaocdn.com/s/SDN3w7dQk9',
+      'https://aka.doubaocdn.com/s/n8us6ZD8cg',
+      'https://aka.doubaocdn.com/s/aV1TsPlGri',
+      'https://aka.doubaocdn.com/s/tk6ScUqAJW',
+      'https://aka.doubaocdn.com/s/VTmvVFmqbS',
+      'https://aka.doubaocdn.com/s/EcQAfTFV5y',
+      'https://aka.doubaocdn.com/s/VcsGuUk1gq',
+      'https://aka.doubaocdn.com/s/18uxgEsZnG',
+      'https://aka.doubaocdn.com/s/ofmk7gO4Xb'
     ]
   };
   if (window.cdNews || document.getElementById('cdNewsScript')) return;
