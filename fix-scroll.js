@@ -53,7 +53,7 @@
     var bar = null;
     while (n && n !== document.body) {
       if (n.id === 'tagBar') { bar = n; break; }
-      n = n.parentNode;
+      n = n.parentElement;
     }
     if (!bar) return;
     if (bar.scrollWidth <= bar.clientWidth + 2) return;
@@ -83,7 +83,7 @@
   if (window.cdNews || document.getElementById('cdNewsBoot')) return;
   var s = document.createElement('script');
   s.id = 'cdNewsBoot';
-  s.src = 'news-boot.js?v=8';
+  s.src = 'news-boot.js?v=9';
   s.async = false;
   (document.head || document.documentElement).appendChild(s);
 })();
