@@ -83,7 +83,7 @@
   if (window.cdNews || document.getElementById('cdNewsBoot')) return;
   var s = document.createElement('script');
   s.id = 'cdNewsBoot';
-  s.src = 'news-boot.js?v=2';
+  s.src = 'news-boot.js?v=3';
   s.async = false;
   (document.head || document.documentElement).appendChild(s);
 })();
