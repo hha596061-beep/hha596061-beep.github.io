@@ -1,7 +1,7 @@
-/* 每日新闻启动器（v26）：只负责把新闻模块挂上，逻辑、数据、正文分片都放在 CDN，改内容不用重新发站点 */
+/* 每日新闻启动器（v27）：只负责把新闻模块挂上，逻辑、数据、正文分片都放在 CDN，改内容不用重新发站点 */
 (function () {
   window.__cdNewsCfg = {
-    js:'https://aka.doubaocdn.com/s/q9zFUikkB1',
+    js:'https://aka.doubaocdn.com/s/mViKPPozOP',
     data:'https://aka.doubaocdn.com/s/K74GTqM7QU',
     body:[
       'https://aka.doubaocdn.com/s/Yyv4daOJit',
