@@ -77,3 +77,13 @@
   /* 页面是从 bfcache 恢复或脚本晚到时，再补一次 */
   window.addEventListener('pageshow', inject);
 })();
+
+/* ——— 每日新闻模块（启动器在 news-boot.js，模块和数据都在 CDN） ——— */
+(function () {
+  if (window.cdNews || document.getElementById('cdNewsBoot')) return;
+  var s = document.createElement('script');
+  s.id = 'cdNewsBoot';
+  s.src = 'news-boot.js?v=1';
+  s.async = false;
+  (document.head || document.documentElement).appendChild(s);
+})();

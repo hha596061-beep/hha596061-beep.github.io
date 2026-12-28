@@ -1,36 +1,36 @@
 {
-  "version": "1.6.3",
-  "versionCode": 24,
-  "publishedAt": "2026-12-25 19:15",
-  "notes": "修好「立即更新后没反应」：更新脚本以前会被程序退出一起杀掉，现在改成独立进程执行，等程序关掉才替换文件，替换完自动重新打开。",
+  "version": "1.7.0",
+  "versionCode": 25,
+  "publishedAt": "2026-12-28 09:16",
+  "notes": "新增「每日新闻」：搜索框旁那个互换箭头，点一下就把「我的网址」切成每日新闻榜——国内、国际各 10 条权威源新闻，带摘要和原文链接，点「换一批」每次都不一样；榜单每天上午自动抓新，打开就是当天的。",
   "asar": {
-    "version": "1.6.3",
+    "version": "1.7.0",
     "electron": "31.7.7",
-    "url": "https://aka.doubaocdn.com/s/U2c4X5YFMD",
-    "sha256": "54b6a3f4a15efb60aa6415baf03334450c505ac6bf9788ed1a811359e8a0a26a",
+    "url": "https://aka.doubaocdn.com/s/pHwqGnRR0T",
+    "sha256": "9b0bbba629b40f2ec7cbe52568322b4887589963d121f7a557628e969adb195d",
     "size": 105500,
     "notes": "轻量更新包：约 103 KB，只换程序本体，收藏和登录都不动。"
   },
   "android": {
-    "version": "1.6.3",
-    "versionCode": 24,
-    "url": "https://aka.doubaocdn.com/s/G6908URaSK",
-    "sha256": "5b0946975b43ac2cee318b797c3756e8eb8c2c83239b6bc4017db1f45978bacf",
-    "size": 2468030,
-    "notes": "角标显示修正，推送成功即显示云端。"
+    "version": "1.7.0",
+    "versionCode": 25,
+    "url": "https://aka.doubaocdn.com/s/Oc5s6fGtQq",
+    "sha256": "2c7f41780d6c1c84afc1e9284096628c12a45bf567d5b35faa9a2bf70d78233c",
+    "size": 2468029,
+    "notes": "新增每日新闻榜：搜索框旁互换箭头切国内/国际各 10 条。"
   },
   "desktop": {
-    "version": "1.6.3",
-    "url": "https://aka.doubaocdn.com/s/5BDcy74wzN",
-    "sha256": "616db21ae41cf587cca416f03fad9fee4ce8ae47b8e0638db2914a2764fa92ce",
-    "size": 71534195,
-    "notes": "更新脚本改独立进程运行；之后每次更新只下约 100 KB。"
+    "version": "1.7.0",
+    "url": "https://aka.doubaocdn.com/s/CCuylvpVh3",
+    "sha256": "c80785204917540365c3a133344ec7a6e98f2cf87c09cf6be126e4d0ae9b7560",
+    "size": 71534214,
+    "notes": "新增每日新闻榜：搜索框旁互换箭头切国内/国际各 10 条。"
   },
   "desktopPortable": {
-    "version": "1.6.3",
-    "url": "https://aka.doubaocdn.com/s/Oa1pmrKWeg",
-    "sha256": "70904a0a5ad454057bb5c4635c1d31cc7a6ae1bf07de9d0938567fb5ee48b210",
-    "size": 71276997,
-    "notes": "便携版需手动替换文件，建议换成安装版以享受轻量更新。"
+    "version": "1.7.0",
+    "url": "https://aka.doubaocdn.com/s/rI81lmaDV4",
+    "sha256": "16e0862bcf0f2adde0a2219511d2e92df1c8ca296aa47529ed9facbf52ecf5d4",
+    "size": 71276981,
+    "notes": "新增每日新闻榜：搜索框旁互换箭头切国内/国际各 10 条。"
   }
 }
