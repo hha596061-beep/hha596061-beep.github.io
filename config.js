@@ -1142,7 +1142,10 @@ window.CLOUD = {
       '#cdUpdMask .l b{color:#dfe8f6;font-weight:600}',
       '#cdUpdMask .n{margin:12px 0 14px;font-size:12.5px;line-height:1.65;color:#c3d0e2}',
       '#cdUpdMask .ok{width:100%;height:42px;border-radius:12px;border:1px solid rgba(61,220,151,.45);',
-      'background:rgba(61,220,151,.14);color:#3ddc97;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}'
+      'background:rgba(61,220,151,.14);color:#3ddc97;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}',
+      '#cdUpdMask .dl{display:flex;align-items:center;justify-content:center;width:100%;height:42px;margin-bottom:8px;',
+      'border-radius:12px;border:1px solid rgba(55,169,245,.45);background:rgba(55,169,245,.14);color:#8fd0ff;',
+      'font-size:14px;font-weight:600;text-decoration:none;font-family:inherit;cursor:pointer}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -1167,7 +1170,7 @@ window.CLOUD = {
       + (at ? '<div class="l"><span>最近发布</span><b>' + escHtml(at) + '</b></div>' : '')
       + (note ? '<div class="n">' + escHtml(note) + '</div>'
               : '<div class="n">网页版每次打开都会自动拉取最新文件，无需手动安装。</div>')
-      + (dl ? '<a class="ok" href="' + escHtml(dl) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:8px">下载安装包' + (dlVer ? ' v' + escHtml(dlVer) : '') + '</a>' : '')
+      + (dl ? '<a class="dl" href="' + escHtml(dl) + '" target="_blank" rel="noopener">下载安装包' + (dlVer ? ' v' + escHtml(dlVer) : '') + '</a>' : '')
       + '<button class="ok" type="button">好</button></div>';
     document.body.appendChild(mask);
     requestAnimationFrame(function () { mask.classList.add('on'); });
@@ -1175,7 +1178,12 @@ window.CLOUD = {
       mask.classList.remove('on');
       setTimeout(function () { if (mask.parentNode) mask.parentNode.removeChild(mask); }, 220);
     }
-    mask.querySelector('.ok').addEventListener('click', close);
+    /* 这里以前是 querySelector('.ok')：加了"下载安装包"链接后它先命中 <a>，
+       「好」按钮就没人管了，表现成整张卡点不动。改为只认按钮，并给链接补一个关闭 */
+    var okBtn = mask.querySelector('button.ok');
+    if (okBtn) okBtn.addEventListener('click', close);
+    var dlA = mask.querySelector('a.dl');
+    if (dlA) dlA.addEventListener('click', close);
     mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
   }
 
