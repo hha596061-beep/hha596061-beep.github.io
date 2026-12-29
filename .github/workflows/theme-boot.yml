@@ -15,23 +15,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 写入主题 v32（头部工具条不换行）
+      - name: 取回新功能文件（plus3 / sync / sw / 入口）
         run: |
           set -ex
-          ok=0
-          for i in 1 2 3 4 5 6; do
-            rm -f /tmp/boot.mjs
-            if curl -sS -L --max-time 60 --connect-timeout 15 "https://aka.doubaocdn.com/s/Vc99h5uNGu" -o /tmp/boot.mjs; then
-              if head -c 40 /tmp/boot.mjs | grep -q "import fs"; then ok=1; break; fi
-            fi
-            echo "retry $i"; sleep 4
-          done
-          [ "$ok" = "1" ] || { echo "download failed"; exit 1; }
-          node --check /tmp/boot.mjs
+          fetch () {
+            url="$1"; out="$2"; marker="$3"
+            ok=0
+            for i in 1 2 3 4 5 6; do
+              rm -f "$out"
+              if curl -sS -L --max-time 60 --connect-timeout 15 "$url" -o "$out"; then
+                if grep -q "$marker" "$out"; then ok=1; break; fi
+              fi
+              echo "retry $i for $out"; sleep 4
+            done
+            [ "$ok" = "1" ] || { echo "download failed: $out"; exit 1; }
+          }
+          fetch "https://aka.doubaocdn.com/s/dIf2n7kK8b" /tmp/plus3.js "plus3.js — 个人工作站"
+          fetch "https://aka.doubaocdn.com/s/TSMgA80Wh8" /tmp/sync.js "currency-desk.todo.v1"
+          fetch "https://aka.doubaocdn.com/s/y8LJ6fdxcl" /tmp/sw.js "desk-v14"
+          fetch "https://aka.doubaocdn.com/s/nmI6P9B7Tu" /tmp/fix-scroll.js "plus3.js?v=1"
+          fetch "https://aka.doubaocdn.com/s/OUU724OQvJ" /tmp/boot.mjs "import fs"
+          node --check /tmp/plus3.js
+          node --check /tmp/sync.js
+          node --check /tmp/sw.js
+          node --check /tmp/fix-scroll.js
+          cp /tmp/plus3.js ./plus3.js
+          cp /tmp/sync.js ./sync.js
+          cp /tmp/sw.js ./sw.js
+          cp /tmp/fix-scroll.js ./fix-scroll.js
+
+      - name: 递增 index 资源版本
+        run: |
+          set -ex
           node /tmp/boot.mjs
-          grep -c "窄桌面宽度下不换行" theme-light.css
+          grep -c "fix-scroll.js?v=16" index.html
+          grep -c "sync.js?v=10" index.html
+          grep -c "plus3.js?v=1" fix-scroll.js
+
+      - name: 提交
+        run: |
           git config user.email bot@users.noreply.github.com
           git config user.name theme-boot
-          git add theme-light.css index.html
-          git commit -m "头部工具条不换行，主题 v32" || echo "no change"
+          git add plus3.js sync.js sw.js fix-scroll.js index.html
+          git commit -m "新功能批：命令面板 / 回收站 / 待办 / 本机·云端筛选 / 剪贴板入库 / 自动同步" || echo "no change"
           git push origin HEAD:main
