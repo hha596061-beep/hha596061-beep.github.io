@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-4' };
+  window.cdPlus3 = { ver: 'p3-5' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -141,7 +141,7 @@
     var m = document.createElement('div');
     m.className = maskCls(); m.id = 'p3pl';
     m.innerHTML = '<div class="p3-box" style="margin-top:7vh">'
-      + '<div class="p3-q"><input id="p3q" placeholder="搜收藏、备忘、待办、新闻、资料库…　（g 关键词 = 直接打开某个收藏）" autocomplete="off"><span class="k">Esc 关闭</span></div>'
+      + '<div class="p3-q"><input id="p3q" placeholder="搜收藏、备忘、待办、新闻、资料库…（输入 g 加关键词 = 直接打开对应收藏）" autocomplete="off"><span class="k">Esc 关闭</span></div>'
       + '<div class="p3-list" id="p3list"></div>'
       + '<div class="p3-foot"><span>↑↓ 选择　Enter 打开</span><span class="sp">Ctrl/⌘ + K 随时唤起</span></div></div>';
     m.addEventListener('mousedown', function (e) { if (e.target === m) killPalette(); });
@@ -590,7 +590,7 @@
     box.innerHTML = ''
       + '<button class="cd-act" data-p3do="todo"><span class="ico info">✅</span><span class="txt"><b>待办<span data-p3cnt></span></b><i data-p3sub>今天该做的事、截止日与优先级</i></span></button>'
       + '<button class="cd-act" data-p3do="trash"><span class="ico info">🗑</span><span class="txt"><b>回收站</b><i data-p3trash>删掉的收藏和备忘，30 天内能捡回来</i></span></button>'
-      + '<button class="cd-act" data-p3do="palette"><span class="ico info">🔍</span><span class="txt"><b>全站搜索</b><i>收藏、备忘、待办、新闻一次搜完（Ctrl+K）</i></span></button>';
+      + '<button class="cd-act" data-p3do="palette"><span class="ico info">🔍</span><span class="txt"><b>命令面板</b><i>收藏、备忘、待办、新闻一次搜完（Ctrl+K）</i></span></button>';
     body.appendChild(box);
     box.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-p3do]');
@@ -610,7 +610,7 @@
     card.innerHTML = '<div class="me-head">顺手工具</div>'
       + '<div class="me-row" data-p3me="todo"><span class="tx2"><b>待办<span data-p3mecnt></span></b><i data-p3mesub>今天该做的事、截止日与优先级</i></span><span class="go">›</span></div>'
       + '<div class="me-row" data-p3me="trash"><span class="tx2"><b>回收站</b><i data-p3metrash>删掉的收藏和备忘，30 天内能捡回来</i></span><span class="go">›</span></div>'
-      + '<div class="me-row" data-p3me="palette"><span class="tx2"><b>全站搜索</b><i>收藏、备忘、待办、新闻一起搜（桌面 Ctrl+K）</i></span><span class="go">›</span></div>';
+      + '<div class="me-row" data-p3me="palette"><span class="tx2"><b>命令面板</b><i>收藏、备忘、待办、新闻一起搜（桌面 Ctrl+K）</i></span><span class="go">›</span></div>';
     page.insertBefore(card, page.firstChild);
     card.addEventListener('click', function (e) {
       var r = e.target.closest && e.target.closest('[data-p3me]');
