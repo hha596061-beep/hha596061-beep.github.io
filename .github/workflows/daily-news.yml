@@ -32,7 +32,7 @@ jobs:
 
       - name: 取脚本
         run: |
-          curl -sL --retry 3 --max-time 90 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/mwDieVDyH9
+          curl -sL --retry 3 --max-time 90 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/E7LXM6t8d0
           curl -sL --retry 3 --max-time 90 -o tools/news/extract.mjs https://aka.doubaocdn.com/s/JGuNIvmv5I
           node --check tools/news/fetch-news.mjs
           npm install cheerio@1.0.0 --no-save --no-audit --no-fund
