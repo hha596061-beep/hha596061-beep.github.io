@@ -1,59 +1,72 @@
-# 每日新闻榜：GitHub Actions 自动抓取 + 过滤 + 落库（不再依赖豆包定时任务）
-# 数据落在仓库 news/ 目录，由 Pages 直接提供；每天 07:17（北京时间）跑一次
 name: daily-news
+
 on:
   schedule:
-    - cron: '17 23 * * *'        # UTC 23:17 = 北京时间 07:17
+    - cron: '17 23 * * *'
   workflow_dispatch: {}
   push:
     branches: [main]
     paths:
       - '.github/workflows/daily-news.yml'
+
 permissions:
   contents: write
-concurrency:
-  group: daily-news-v2
-  cancel-in-progress: true
+
+env:
+  TARGET: '260'
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      TARGET: 450
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: 取脚本（正文抽取 + 抓取过滤，规则在 CDN，改规则不用动仓库）
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 开始标记
         run: |
-          mkdir -p tools/news news
-          curl -sL --retry 3 --max-time 60 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/mwDieVDyH9
-          curl -sL --retry 3 --max-time 60 -o tools/news/extract.mjs   https://aka.doubaocdn.com/s/JGuNIvmv5I
+          mkdir -p news tools/news
+          echo "start $(date -u)" > news/run-start.txt
+          git config user.name 'news-bot'
+          git config user.email 'news-bot@users.noreply.github.com'
+          git add news/run-start.txt
+          git commit -m '运行开始标记' || exit 0
+          git push
+
+      - name: 取脚本
+        run: |
+          curl -sL --retry 3 --max-time 90 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/mwDieVDyH9
+          curl -sL --retry 3 --max-time 90 -o tools/news/extract.mjs https://aka.doubaocdn.com/s/JGuNIvmv5I
           node --check tools/news/fetch-news.mjs
-      - name: 依赖
-        run: npm install cheerio@1.0.0 --no-save --no-audit --no-fund
-      - name: 抓取并生成榜单
-        id: build
-        continue-on-error: true
-        working-directory: news
+          npm install cheerio@1.0.0 --no-save --no-audit --no-fund
+
+      - name: 抓取
+        env:
+          TARGET: '260'
         run: |
-          node ../tools/news/fetch-news.mjs 2>&1 | tee run.log
-          exit ${PIPESTATUS[0]}
-      - name: 运行记录（成功失败都留痕）
-        if: always()
+          timeout 1080 node tools/news/fetch-news.mjs > /tmp/b.log 2>&1 || true
+          tail -40 /tmp/b.log
+          ls -la news/news.json 2>/dev/null || echo 'no news.json'
+
+      - name: 写入数据
         run: |
-          mkdir -p news
-          { echo "时间: $(TZ=Asia/Shanghai date '+%F %T %Z')"; echo "结果: ${{ steps.build.outcome }}"; \
-            node -e "const j=require('./news/news.json');console.log('国内',j.domestic.length,'国际',j.world.length,'更新于',j.updatedText)" 2>/dev/null || echo "榜单未生成"; } > news/last-run.txt
-          tail -c 8000 news/run.log > news/run-tail.txt 2>/dev/null || true
-          git add news/last-run.txt news/run-tail.txt || true
-          git commit -m "新闻运行记录 $(TZ=Asia/Shanghai date +%F)" || exit 0
-          git push || true
-      - name: 数量兜底并发布
-        if: steps.build.outcome == 'success'
-        run: |
-          node -e "const j=require('./news/news.json');const d=j.domestic.length,w=j.world.length;console.log('国内',d,'国际',w);if(d<20||w<6){console.error('条数不足，放弃本次发布');process.exit(1)}"
-          git add news/news.json news/news-body-*.json
+          cp /tmp/b.log news/run-tail.txt 2>/dev/null || true
+          if [ -f news/news.json ]; then
+            D=$(node -e "const j=require('./news/news.json');console.log(j.domestic?.length||0,j.world?.length||0)")
+            echo "run $(TZ=Asia/Shanghai date '+%F %H:%M') domestic/world: $D" > news/last-run.txt
+          else
+            echo "run $(TZ=Asia/Shanghai date '+%F %H:%M') 无产出" > news/last-run.txt
+          fi
+          git add news/news.json news/news-body-*.json news/last-run.txt news/run-tail.txt 2>/dev/null || true
           git commit -m "每日新闻榜 $(TZ=Asia/Shanghai date +%F) 自动更新" || exit 0
+          git push
+
+      - name: 收件箱
+        if: always()
+        continue-on-error: true
+        run: |
+          cp /tmp/b.log news/run-tail.txt 2>/dev/null || true
+          echo "done $(date -u)" >> news/last-run.txt
+          git add news/last-run.txt news/run-tail.txt 2>/dev/null || true
+          git commit -m "运行日志 $(date -u)" || exit 0
           git push

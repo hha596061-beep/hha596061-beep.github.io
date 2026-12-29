@@ -1,27 +1,10 @@
 name: nd
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/nd.yml'
   workflow_dispatch: {}
 permissions:
-  contents: write
+  contents: read
 jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          mkdir -p tools/news news
-          curl -sL --retry 3 --max-time 60 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/mwDieVDyH9
-          curl -sL --retry 3 --max-time 60 -o tools/news/extract.mjs https://aka.doubaocdn.com/s/JGuNIvmv5I
-          node --check tools/news/fetch-news.mjs && echo script-ok
-          npm install cheerio@1.0.0 --no-save --no-audit --no-fund > /tmp/npm.log 2>&1 && echo npm-ok
-          wc -c tools/news/*.mjs
-          echo "nd $(date -u) script=$(wc -c < tools/news/fetch-news.mjs) npm=$(tail -1 /tmp/npm.log)" > news/nd.txt
-          git config user.name 'nd-bot'
-          git config user.email 'nd-bot@users.noreply.github.com'
-          git add news/nd.txt
-          git commit -m '下载测试' || exit 0
-          git push
+      - run: echo ok
