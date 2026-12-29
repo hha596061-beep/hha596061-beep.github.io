@@ -34,3 +34,6 @@ html{-webkit-text-size-adjust:100%}
 .cd-act{font-size:14px!important;letter-spacing:0!important}
 .keys button{font-size:16px!important}
 .rows .cell{font-size:14px!important}
+
+/* 去掉全部毛玻璃：直接合成层重采样会把文字糊掉，微信也没有毛玻璃 */
+*, *::before, *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important}
