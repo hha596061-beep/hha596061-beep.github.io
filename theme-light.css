@@ -34,3 +34,30 @@
 :root[data-cdtheme=light] #nrTitle{color:#191919!important}
 :root[data-cdtheme=light] .nr-foot,:root[data-cdtheme=light] #nrSub{color:#9a9a9a!important}
 :root[data-cdtheme=light] .member,:root[data-cdtheme=light] .mem-row{background:#fff!important}
+
+/* 遮罩在浅色下一律不做毛玻璃（微信就是纯半透明黑） */
+:root[data-cdtheme=light] #cdAr,
+:root[data-cdtheme=light] #newsReader,
+:root[data-cdtheme=light] #newsBrief,
+:root[data-cdtheme=light] .mask{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:rgba(0,0,0,.32)!important}
+:root[data-cdtheme=light] #newsReader,/* 阅读层本身是白纸，别盖黑 */
+:root[data-cdtheme=light] #newsBrief{background:transparent!important}
+:root[data-cdtheme=light] #newsReader .nr-card,
+:root[data-cdtheme=light] .nr-bx{background:#fff!important}
+
+/* 资料库弹层：按钮与搜索框 */
+:root[data-cdtheme=light] .cdar-tabs button,
+:root[data-cdtheme=light] .cdar-tabs .tab{background:#f2f2f2!important;border-color:transparent!important;color:#4a4a4a!important;border-radius:4px!important}
+:root[data-cdtheme=light] .cdar-tabs button.on,
+:root[data-cdtheme=light] .cdar-tabs .tab.on,
+:root[data-cdtheme=light] .cdar-tabs button[aria-selected=true]{background:#e8f8ef!important;border-color:#07c160!important;color:#07c160!important}
+:root[data-cdtheme=light] .cdArQ{background:#f7f7f7!important;border-color:transparent!important;color:#191919!important;border-radius:6px!important}
+:root[data-cdtheme=light] .cdArQ::placeholder{color:#b2b2b2!important}
+:root[data-cdtheme=light] .cdar-bx{background:#fff!important;border-color:#e7e7e7!important;border-radius:8px!important;box-shadow:0 12px 40px -14px rgba(0,0,0,.18)!important}
+:root[data-cdtheme=light] .cdar-hd{color:#191919!important;border-color:#ededed!important}
+
+/* 深色下别留白色输入框 */
+html[data-cdtheme=dark] .cdArQ{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:#eaf0fb!important}
+html[data-cdtheme=dark] .cdArQ::placeholder{color:#8b97ab!important}
