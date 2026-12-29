@@ -1,43 +1,10 @@
-name: probe-intl
+name: probe2
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/probe-intl.yml'
   workflow_dispatch: {}
 permissions:
-  contents: write
+  contents: read
 jobs:
-  p:
+  d:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: probe
-        run: |
-          out=news/probe-intl.txt
-          mkdir -p news
-          echo "runner $(date -u)" > $out
-          for u in \
-            https://feeds.bbci.co.uk/news/world/rss.xml \
-            https://www.theguardian.com/world/rss \
-            https://rss.dw.com/rdf/rss-en-world \
-            https://feeds.skynews.com/feeds/rss/world.xml \
-            https://www.japantimes.co.jp/feed/ \
-            https://www.straitstimes.com/news/world/rss.xml \
-            https://feeds.npr.org/1002/rss.xml \
-            https://feeds.npr.org/1003/rss.xml \
-            https://moxie.foxnews.com/google-publisher/health.xml \
-            https://koreajoongangdaily.joins.com/rss \
-            https://www.scmp.com/rss/91/feed ; do
-            r=$(curl -sL -o /tmp/y -w '%{http_code}:%{size_download}' --max-time 20 "$u" || echo ERR)
-            n=$(grep -o '<item' /tmp/y 2>/dev/null | wc -l)
-            echo "$r items=$n  $u" >> $out
-          done
-          cat $out
-      - name: commit
-        run: |
-          git config user.name 'probe-bot'
-          git config user.email 'probe-bot@users.noreply.github.com'
-          git add news/probe-intl.txt
-          git commit -m '国际源探针' || exit 0
-          git push
+      - run: echo retired

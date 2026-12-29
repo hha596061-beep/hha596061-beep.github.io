@@ -1,44 +1,10 @@
-name: probe-net
+name: probe
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/probe-net.yml'
   workflow_dispatch: {}
 permissions:
-  contents: write
+  contents: read
 jobs:
-  p:
+  d:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: probe
-        run: |
-          out=news/probe.txt
-          mkdir -p news
-          echo "runner date: $(date -u)" > $out
-          for u in \
-            https://www.chinanews.com.cn/rss/china.xml \
-            https://www.chinanews.com.cn/scroll-news/news1.html \
-            https://www.ithome.com/rss/ \
-            https://www.huxiu.com/rss/0.xml \
-            https://www.ifanr.com/feed \
-            https://www.solidot.org/index.rss \
-            https://a.jiemian.com/index.php?m=article\&a=rss \
-            https://cn.yna.co.kr/RSS/news.xml \
-            https://en.yna.co.kr/RSS/news.xml \
-            https://feeds.npr.org/1128/rss.xml \
-            https://www.cbsnews.com/latest/rss/world \
-            https://www.rappler.com/feed/ \
-            http://en.people.cn/rss/World.xml ; do
-            code=$(curl -s -o /tmp/x -w '%{http_code}:%{size_download}' --max-time 15 "$u" || echo 'ERR')
-            echo "$code  $u" >> $out
-          done
-          cat $out
-      - name: commit
-        run: |
-          git config user.name 'probe-bot'
-          git config user.email 'probe-bot@users.noreply.github.com'
-          git add news/probe.txt
-          git commit -m 'runner 网络探针' || exit 0
-          git push
+      - run: echo retired
