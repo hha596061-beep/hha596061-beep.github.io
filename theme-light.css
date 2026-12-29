@@ -131,3 +131,9 @@ html:root[data-cdtheme=light] .modal-foot>button{border-radius:8px!important}
 html:root[data-cdtheme=dark] .modal-foot>button{border-radius:8px!important}
 html:root[data-cdtheme=light] textarea{resize:none!important}
 html:root[data-cdtheme=dark] textarea{resize:none!important}
+
+/* 头部工具条在 1280 等窄桌面宽度下不换行：搜索框让位收缩，新增网址留在右上 */
+@media (min-width:521px){
+  html:root[data-cdtheme=light] .bm-head,html:root[data-cdtheme=dark] .bm-head{gap:8px!important;flex-wrap:nowrap!important}
+  html:root[data-cdtheme=light] .bm-head .search,html:root[data-cdtheme=dark] .bm-head .search{flex:1 1 auto!important;min-width:140px!important}
+}
