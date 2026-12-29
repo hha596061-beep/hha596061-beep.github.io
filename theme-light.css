@@ -50,3 +50,9 @@ textarea, input, select{box-sizing:border-box!important}
   .cd-memo-inline .cd-foot{font-size:12px!important}
   .cd-memo-inline .modal-foot button{font-size:15px!important}
 }
+
+@media (max-width:520px){
+  .cd-memo-inline .modal{padding:16px 14px 12px!important}
+  .cd-memo-inline .modal-foot{margin:12px -14px -12px!important;border-radius:0 0 10px 10px!important}
+  .cd-memo-inline .cd-add{gap:10px!important}
+}
