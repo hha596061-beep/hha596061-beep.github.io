@@ -222,7 +222,7 @@ function doInstall() {
     if (!host) return [];
     var b = ICO && (ICO[host] || ICO['www.' + host]);
     if (b) return [b];
-    return ['https://' + host + '/favicon.ico', 'https://' + host + '/apple-touch-icon.png', 'https://' + host + '/favicon.png'];
+    return ['https://' + host + '/favicon.ico'];
   }
   function ensureIconsData(cb) {
     if (window.CDP_ICONS) { ICO = window.CDP_ICONS; return cb(); }

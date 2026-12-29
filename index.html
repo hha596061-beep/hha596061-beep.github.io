@@ -15,7 +15,7 @@ window.onerror = function (m, s, l, c, e) {
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var t=localStorage.getItem("currency-desk.theme.v1")||"dark";if(t==="auto"){t=(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}if(t!=="light"&&t!=="dark"){t="dark";}document.documentElement.setAttribute("data-cdtheme",t);document.documentElement.style.colorScheme=t==="light"?"light":"dark";}catch(e){}})();</script>
-<link rel="stylesheet" href="theme-light.css?v=26">
+<link rel="stylesheet" href="theme-light.css?v=27">
 <title>个人工作站</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
@@ -427,7 +427,7 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
     { p: 'panel.js?v=10',       t: function(){ return !!document.getElementById('cdDockBtn'); } },
     { p: 'sync.js?v=9',        t: function(){ return typeof window.cdSync === 'object' || typeof window.cdSync === 'function'; } },
     { p: 'memo.js?v=4',        t: function(){ return typeof window.cdMemoRefresh === 'function'; } },
-    { p: 'fix-scroll.js?v=13',  t: function(){ return !!document.getElementById('cdFixScrollStyle'); } }
+    { p: 'fix-scroll.js?v=14',  t: function(){ return !!document.getElementById('cdFixScrollStyle'); } }
   ];
   var rounds = 0, armed = false;
 
@@ -713,10 +713,10 @@ input.pw-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em
 
 <div class="toast" id="toast"><i class="d"></i><span id="toastTxt"></span></div>
 
-<script src="plus.js?v=3"></script>
+<script src="plus.js?v=4"></script>
 <script src="config.js?v=20261228e"></script>
 <script src="auth.js?v=9"></script>
-<script src="fix-scroll.js?v=13"></script>
+<script src="fix-scroll.js?v=14"></script>
 <script src="sync.js?v=9"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -826,7 +826,7 @@ async function fetchRates(manual){
 
   const sources = [
     ['https://open.er-api.com/v6/latest/CNY', 'ExchangeRate-API'],
-    ['https://api.frankfurter.app/latest?from=CNY', 'Frankfurter (ECB)']
+    ['https://api.frankfurter.dev/v1/latest?base=CNY', 'Frankfurter (ECB)']
   ];
 
   /* 两源并行，谁先回来用谁；整体 4.5 秒兜底，不再串行等 */
