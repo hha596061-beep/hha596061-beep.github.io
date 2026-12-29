@@ -1,0 +1,31 @@
+name: 主题底层化
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/theme-boot.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 生成 theme-light.css 并给首页加首屏定色
+        run: |
+          set -e
+          curl -sL "https://aka.doubaocdn.com/s/UWvHz1dnqt" -o /tmp/body.js
+          curl -sL "https://aka.doubaocdn.com/s/YKBuvRVwNn" -o /tmp/gen.py
+          curl -sL "https://aka.doubaocdn.com/s/R5LRGV8IWD" -o /tmp/extra.css
+          curl -sL "https://aka.doubaocdn.com/s/6JXtfrcPul" -o /tmp/snippet.html
+          python3 /tmp/gen.py
+          head -c 120 theme-light.css
+          git config user.email bot@users.noreply.github.com
+          git config user.name theme-boot
+          git add theme-light.css index.html
+          git commit -m "主题底层化：浅色样式前置到 head，首屏即定色" || echo "no change"
+          git push
