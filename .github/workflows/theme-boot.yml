@@ -18,11 +18,15 @@ jobs:
       - name: 写入浅色主题文件与首屏定色
         run: |
           set -ex
-          for i in 1 2 3 4 5; do
-            curl -sL --max-time 40 --retry 2 --retry-all-errors --connect-timeout 15 "https://aka.doubaocdn.com/s/m5qlitVPTC" -o /tmp/boot.mjs && [ -s /tmp/boot.mjs ] && break
-            echo "retry $i"
-            sleep 3
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            rm -f /tmp/boot.mjs
+            if curl -sS -L --max-time 60 --connect-timeout 15 "https://aka.doubaocdn.com/s/m5qlitVPTC" -o /tmp/boot.mjs; then
+              if head -c 40 /tmp/boot.mjs | grep -q "import fs"; then ok=1; break; fi
+            fi
+            echo "retry $i"; sleep 4
           done
+          [ "$ok" = "1" ] || { echo "download failed"; exit 1; }
           node --check /tmp/boot.mjs
           node /tmp/boot.mjs
           head -c 120 theme-light.css
