@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-1' };
+  window.cdPlus3 = { ver: 'p3-2' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -601,6 +601,36 @@
     });
   }
 
+  /* ---------------- 手机「我的」页入口 ---------------- */
+  function meHook() {
+    var host = document.querySelector('[data-for="cdAuth"]');
+    if (!host) return;
+    var page = host.closest('.mpage');
+    if (!page || page.querySelector('#p3me')) return;
+    var card = document.createElement('div');
+    card.className = 'card me-group';
+    card.id = 'p3me';
+    card.innerHTML = '<div class="me-head">顺手工具</div>'
+      + '<div class="me-row" data-p3me="todo"><span class="tx2"><b>待办<span data-p3mecnt></span></b><i data-p3mesub>今天该做的事、截止日与优先级</i></span><span class="go">›</span></div>'
+      + '<div class="me-row" data-p3me="trash"><span class="tx2"><b>回收站</b><i data-p3metrash>删掉的收藏和备忘，30 天内能捡回来</i></span><span class="go">›</span></div>'
+      + '<div class="me-row" data-p3me="palette"><span class="tx2"><b>全站搜索</b><i>收藏、备忘、待办、新闻一起搜（桌面 Ctrl+K）</i></span><span class="go">›</span></div>';
+    page.insertBefore(card, page.firstChild);
+    card.addEventListener('click', function (e) {
+      var r = e.target.closest && e.target.closest('[data-p3me]');
+      if (!r) return;
+      if (r.dataset.p3me === 'todo') todoPanel();
+      else if (r.dataset.p3me === 'trash') trashPanel();
+      else cmdPalette();
+    });
+  }
+  function refreshMeCount() {
+    var c1 = document.querySelector('[data-p3mecnt]'), s1 = document.querySelector('[data-p3mesub]'), t1 = document.querySelector('[data-p3metrash]');
+    var n = countTodo('today'), w = countTodo('week');
+    if (c1) { c1.textContent = n ? String(n) : ''; c1.style.cssText = n ? 'display:inline-block;min-width:15px;text-align:center;margin-left:5px;font-size:11px;line-height:14px;border-radius:8px;background:var(--accent,#07c160);color:#fff;padding:0 4px;vertical-align:1px' : ''; }
+    if (s1) s1.textContent = n ? '今天 ' + n + ' 项，本周还有 ' + w + ' 项' : '今天该做的事、截止日与优先级';
+    if (t1) { var t = trash(); var k = t.bm.length + t.note.length; t1.textContent = k ? '回收站里 ' + k + ' 项，30 天内能捡回来' : '删掉的收藏和备忘，30 天内能捡回来'; }
+  }
+
   /* ---------------- 离线提示 ---------------- */
   var offChip = null;
   function offlineWatch() {
@@ -640,6 +670,8 @@
       watchDeletes();
       dockHook();
       refreshDockCount();
+      meHook();
+      refreshMeCount();
       filterBar();
       applyFilter();
       var msg = document.querySelector('.cd-memo-msg');
