@@ -84,3 +84,5 @@ textarea, input, select{box-sizing:border-box!important}
 :root[data-cdtheme=light] .keys button{color:#191919!important;background:#F7F7F7!important;border:1px solid #ECECEC!important;font-size:16px!important;font-weight:400!important;border-radius:8px!important}
 :root[data-cdtheme=light] .keys button.op{color:#07C160!important;font-weight:500!important}
 :root[data-cdtheme=light] .keys button.eq{background:#07C160!important;color:#FFFFFF!important;border-color:#07C160!important;font-weight:600!important}
+:root[data-cdtheme=light] .keys button.fn{color:#5A5A5A!important;font-weight:400!important}
+:root[data-cdtheme=light] .keys button.fn svg{opacity:.6!important}
