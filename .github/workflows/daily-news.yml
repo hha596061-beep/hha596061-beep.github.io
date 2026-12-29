@@ -25,7 +25,7 @@ jobs:
       - name: 取脚本（正文抽取 + 抓取过滤，逻辑在 CDN，改规则不用动仓库）
         run: |
           mkdir -p tools/news news
-          curl -sL --retry 3 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/nfvloqePqZ
+          curl -sL --retry 3 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/ItNgPXeIEz
           curl -sL --retry 3 -o tools/news/extract.mjs   https://aka.doubaocdn.com/s/JGuNIvmv5I
           head -2 tools/news/fetch-news.mjs
           node --check tools/news/fetch-news.mjs
