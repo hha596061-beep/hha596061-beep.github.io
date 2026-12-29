@@ -21,3 +21,16 @@
 /* 深色下别留白色输入框 */
 html[data-cdtheme=dark] .cdArQ{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;color:#eaf0fb!important}
 html[data-cdtheme=dark] .cdArQ::placeholder{color:#8b97ab!important}
+/* 观感对齐微信 · 字体层级（整数像素，避免缩放糊） */
+html{-webkit-text-size-adjust:100%}
+.bk h3{font-size:16px!important;font-weight:600!important;letter-spacing:0!important;line-height:1.3!important}
+.bk .host{font-size:12px!important;letter-spacing:0!important}
+.bk-note{font-size:14px!important;line-height:1.45!important;letter-spacing:0!important}
+.bk-foot .act{font-size:14px!important;letter-spacing:0!important}
+.bk-foot .act.open{font-weight:600!important}
+.cnt{font-size:12px!important}
+.watch-grid .chip{font-size:14px!important;font-weight:500!important;letter-spacing:0!important}
+#tagBar .chip{font-size:14px!important;letter-spacing:0!important}
+.cd-act{font-size:14px!important;letter-spacing:0!important}
+.keys button{font-size:16px!important}
+.rows .cell{font-size:14px!important}
