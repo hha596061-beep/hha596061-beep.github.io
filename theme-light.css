@@ -86,13 +86,13 @@ textarea, input, select{box-sizing:border-box!important}
 :root[data-cdtheme=light] .keys button.eq{background:#07C160!important;color:#FFFFFF!important;border-color:#07C160!important;font-weight:600!important}
 :root[data-cdtheme=light] .keys button.fn{color:#5A5A5A!important;font-weight:400!important}
 :root[data-cdtheme=light] .keys button.fn svg{opacity:.6!important}
-[data-cdtheme="dark"] .bk h3{font-size:13px!important;font-weight:600!important;line-height:1.35!important}
-[data-cdtheme="dark"] .bk .host{font-size:10.5px!important}
-[data-cdtheme="dark"] .bk-note{font-size:11.5px!important;line-height:1.45!important}
-[data-cdtheme="dark"] .bk-foot .act{font-size:12px!important}
-[data-cdtheme="dark"] .cnt{font-size:11px!important}
+html:root[data-cdtheme=dark] .bk h3{font-size:13px!important;font-weight:600!important;line-height:1.35!important}
+html:root[data-cdtheme=dark] .bk .host{font-size:10.5px!important}
+html:root[data-cdtheme=dark] .bk-note{font-size:11.5px!important;line-height:1.45!important}
+html:root[data-cdtheme=dark] .bk-foot .act{font-size:12px!important}
+html:root[data-cdtheme=dark] .cnt{font-size:11px!important}
 [data-cdtheme="dark"] .watch-grid .chip{font-size:13px!important}
-[data-cdtheme="dark"] .cd-act{font-size:13px!important}
+html:root[data-cdtheme=dark] .cd-act{font-size:13px!important}
 
 /* 字号整数化终版（2026-12-29）：半像素字号在 125%/150% 缩放下必然糊，这里把所有关键字号锁成整数 */
 html:root[data-cdtheme=light] .bk h3{font-size:16px!important;font-weight:600!important;line-height:1.45!important;letter-spacing:0!important}
@@ -102,12 +102,24 @@ html:root[data-cdtheme=light] .bk-foot .pill{font-size:12px!important}
 html:root[data-cdtheme=light] .bk-foot .act{font-size:14px!important}
 html:root[data-cdtheme=light] .cnt{font-size:12px!important}
 html:root[data-cdtheme=light] .cd-act{font-size:14px!important}
-html:root[data-cdtheme=light] .bk{height:auto!important;min-height:0!important}
-[data-cdtheme="dark"] .bk h3{font-size:14px!important;font-weight:600!important;line-height:1.4!important}
-[data-cdtheme="dark"] .bk .host{font-size:12px!important}
-[data-cdtheme="dark"] .bk-note{font-size:13px!important;line-height:1.45!important}
-[data-cdtheme="dark"] .bk-foot .pill{font-size:11px!important}
-[data-cdtheme="dark"] .bk-foot .act{font-size:13px!important}
-[data-cdtheme="dark"] .cnt{font-size:12px!important}
-[data-cdtheme="dark"] .cd-act{font-size:14px!important}
-[data-cdtheme="dark"] .bk{height:auto!important;min-height:0!important}
+html:root[data-cdtheme=dark] .bk h3{font-size:14px!important;font-weight:600!important;line-height:1.4!important}
+html:root[data-cdtheme=dark] .bk .host{font-size:12px!important}
+html:root[data-cdtheme=dark] .bk-note{font-size:13px!important;line-height:1.45!important}
+html:root[data-cdtheme=dark] .bk-foot .pill{font-size:11px!important}
+html:root[data-cdtheme=dark] .bk-foot .act{font-size:13px!important}
+html:root[data-cdtheme=dark] .cnt{font-size:12px!important}
+html:root[data-cdtheme=dark] .cd-act{font-size:14px!important}
+
+/* 卡片行高与内容对齐（2026-12-29 修复 v28 引起的卡片塌陷）：行高由网格控制，卡片按内容撑开 */
+html:root[data-cdtheme=light] #bmGrid{grid-auto-rows:minmax(132px,auto)!important}
+html:root[data-cdtheme=light] .bk{height:auto!important;min-height:132px!important;overflow:visible!important}
+html:root[data-cdtheme=light] .bk-note{flex:1 1 auto!important;min-height:21px!important;display:block!important;-webkit-line-clamp:2!important;overflow:hidden!important}
+html:root[data-cdtheme=dark] #bmGrid{grid-auto-rows:minmax(126px,auto)!important}
+html:root[data-cdtheme=dark] .bk{height:auto!important;min-height:126px!important;overflow:visible!important}
+html:root[data-cdtheme=dark] .bk-note{flex:1 1 auto!important;min-height:19px!important;display:block!important;-webkit-line-clamp:2!important;overflow:hidden!important}
+@media (max-width:520px){
+  html:root[data-cdtheme=light] #bmGrid{grid-auto-rows:auto!important}
+  html:root[data-cdtheme=light] .bk{min-height:0!important}
+  html:root[data-cdtheme=dark] #bmGrid{grid-auto-rows:auto!important}
+  html:root[data-cdtheme=dark] .bk{min-height:0!important}
+}
