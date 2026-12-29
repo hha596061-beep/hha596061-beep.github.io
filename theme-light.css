@@ -68,3 +68,16 @@ textarea, input, select{box-sizing:border-box!important}
   .mpage .card{padding:12px!important}
   .mpage .card .row, .mpage .srch{flex-wrap:wrap!important}
 }
+:root[data-cdtheme=light] .pill{color:#7F7F7F!important;background:#F2F2F2!important;font-size:12px!important;border-radius:4px!important}
+:root[data-cdtheme=light] .key{color:#191919!important;background:#F7F7F7!important;border:1px solid #ECECEC!important;font-size:16px!important;border-radius:8px!important}
+:root[data-cdtheme=light] .key.op, :root[data-cdtheme=light] .key.eq{color:#07C160!important}
+:root[data-cdtheme=light] .row{background:#FFFFFF!important;border:1px solid #E7E7E7!important;border-radius:8px!important}
+:root[data-cdtheme=light] .row input{background:transparent!important;border:none!important;color:#191919!important}
+
+@media (max-width:520px){
+  .bm-head{flex-wrap:wrap!important}
+  .bm-head .search{flex:1 1 100%!important;width:100%!important}
+  .bm-head .search input{width:100%!important;font-size:15px!important}
+  .card.bm{padding:12px!important}
+  .pill{font-size:12px!important}
+}
