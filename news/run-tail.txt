@@ -6,10 +6,15 @@
 中国新闻网 15
 中国新闻网 22
 中国新闻网 7
-界面新闻 30
-界面新闻 30
-虎嗅 36
-虎嗅 36
+retry 界面新闻 0 fetch failed
+retry 界面新闻 1 fetch failed
+FAILED 界面新闻
+retry 界面新闻 0 fetch failed
+retry 界面新闻 1 fetch failed
+FAILED 界面新闻
+retry 虎嗅 0 The operation was aborted due to timeout
+虎嗅 38
+虎嗅 38
 IT之家 60
 爱范儿 20
 Solidot 18
@@ -22,7 +27,7 @@ Solidot 18
 韩联社·中文 16
 Yonhap 99
 Yonhap 39
-Yonhap 35
+Yonhap 36
 Yonhap 50
 CBS News 19
 CBS News 17
@@ -62,18 +67,18 @@ Fox News 25
 滚动页 s/news3.html 100
 滚动页 s/news1.html 100
 滚动页 s/news5.html 100
-滚动页 s/news7.html 100
 滚动页 s/news8.html 100
+滚动页 s/news7.html 100
 滚动页 s/news6.html 100
 滚动页 s/news9.html 100
 滚动页 /news10.html 100
-候选 domestic 997 world 1117
-入选 domestic 997 world 1117
+候选 domestic 962 world 1116
+入选 domestic 962 world 1116
 补摘要 26 / 500
-补摘要 5 / 132
-  抓取 504 / 997 够格 266
-  长文 260 （候选 997 ）
-  抓取 552 / 1117 够格 265
-  长文 260 （候选 1117 ）
-只留实用 domestic 29 world 22
-done domestic 29 world 22 bytes 11557 shardKB 34/0/0/0/0/54/0/0/0/0
+补摘要 5 / 131
+  抓取 504 / 962 够格 270
+  长文 260 （候选 962 ）
+  抓取 552 / 1116 够格 265
+  长文 260 （候选 1116 ）
+只留实用 domestic 27 world 12
+done domestic 27 world 12 bytes 8034 shardKB 30/0/0/0/0/28/0/0/0/0
