@@ -1,36 +1,36 @@
 {
-  "version": "1.7.0",
-  "versionCode": 25,
-  "publishedAt": "2026-12-28 09:16",
-  "notes": "新增「每日新闻」：搜索框旁那个互换箭头，点一下就把「我的网址」切成每日新闻榜——国内、国际各 10 条权威源新闻，带摘要和原文链接，点「换一批」每次都不一样；榜单每天上午自动抓新，打开就是当天的。",
+  "version": "1.8.0",
+  "versionCode": 26,
+  "publishedAt": "2026-12-29 15:40",
+  "notes": "这一版把六件事一次做完：Ctrl+K 全站搜索（收藏/备忘/待办/新闻一次搜完）、删除回收站（删掉的收藏和备忘 30 天内能捡回来）、备忘升级成待办（截止日、优先级、完成勾选、今天/本周视图、逾期标红）、收藏可按「仅本机 / 已在云端」筛选、复制到网址一键入库、改动后自动上云；顶部工具条也补了来源筛选。",
   "asar": {
-    "version": "1.7.0",
+    "version": "1.8.0",
     "electron": "31.7.7",
-    "url": "https://aka.doubaocdn.com/s/pHwqGnRR0T",
-    "sha256": "9b0bbba629b40f2ec7cbe52568322b4887589963d121f7a557628e969adb195d",
+    "url": "https://aka.doubaocdn.com/s/wqEdsnAoxY",
+    "sha256": "4d5c5abdf4d0c77a815c3374961749f7c9265844e219fe8caa6a8f8b6dbd46c8",
     "size": 105500,
     "notes": "轻量更新包：约 103 KB，只换程序本体，收藏和登录都不动。"
   },
   "android": {
-    "version": "1.7.0",
-    "versionCode": 25,
-    "url": "https://aka.doubaocdn.com/s/Oc5s6fGtQq",
-    "sha256": "2c7f41780d6c1c84afc1e9284096628c12a45bf567d5b35faa9a2bf70d78233c",
-    "size": 2468029,
-    "notes": "新增每日新闻榜：搜索框旁互换箭头切国内/国际各 10 条。"
+    "version": "1.8.0",
+    "versionCode": 26,
+    "url": "https://aka.doubaocdn.com/s/pVaGiIyxLr",
+    "sha256": "d52c6538808d6f86cf0851f8c3a0339a28d19b44342c0d3e7656e15853e679d2",
+    "size": 2468025,
+    "notes": "新增命令面板、回收站、待办、本机/云端筛选、剪贴板入库与自动同步。"
   },
   "desktop": {
-    "version": "1.7.0",
-    "url": "https://aka.doubaocdn.com/s/CCuylvpVh3",
-    "sha256": "c80785204917540365c3a133344ec7a6e98f2cf87c09cf6be126e4d0ae9b7560",
-    "size": 71534214,
-    "notes": "新增每日新闻榜：搜索框旁互换箭头切国内/国际各 10 条。"
+    "version": "1.8.0",
+    "url": "https://aka.doubaocdn.com/s/gzbQDV8Xts",
+    "sha256": "8de155f8baf6da75aedb9d78e650fbdb6bc32ea9338e2353dc8790e31a0874ac",
+    "size": 71534292,
+    "notes": "新增命令面板、回收站、待办、本机/云端筛选、剪贴板入库与自动同步。"
   },
   "desktopPortable": {
-    "version": "1.7.0",
-    "url": "https://aka.doubaocdn.com/s/rI81lmaDV4",
-    "sha256": "16e0862bcf0f2adde0a2219511d2e92df1c8ca296aa47529ed9facbf52ecf5d4",
-    "size": 71276981,
-    "notes": "新增每日新闻榜：搜索框旁互换箭头切国内/国际各 10 条。"
+    "version": "1.8.0",
+    "url": "https://aka.doubaocdn.com/s/eXO741bRXo",
+    "sha256": "5eafcd7ce56716ae23773456c2896ef54053dd6e5e68fe9d20c85b8e40eb2f3a",
+    "size": 71277079,
+    "notes": "新增命令面板、回收站、待办、本机/云端筛选、剪贴板入库与自动同步。"
   }
 }
