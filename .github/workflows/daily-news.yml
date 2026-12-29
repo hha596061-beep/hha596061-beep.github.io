@@ -1,0 +1,47 @@
+# 每日新闻榜：GitHub Actions 自动抓取 + 过滤 + 落库（不再依赖豆包定时任务）
+name: daily-news
+on:
+  schedule:
+    - cron: '17 23 * * *'        # UTC 23:17 = 北京时间 07:17
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/daily-news.yml'
+permissions:
+  contents: write
+concurrency:
+  group: daily-news
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 取脚本（正文抽取 + 抓取过滤，逻辑在 CDN，改规则不用动仓库）
+        run: |
+          mkdir -p tools/news news
+          curl -sL --retry 3 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/nfvloqePqZ
+          curl -sL --retry 3 -o tools/news/extract.mjs   https://aka.doubaocdn.com/s/JGuNIvmv5I
+          head -2 tools/news/fetch-news.mjs
+          node --check tools/news/fetch-news.mjs
+      - name: 依赖
+        run: npm install cheerio@1.0.0 --no-save --no-audit --no-fund
+      - name: 抓取并生成榜单
+        working-directory: news
+        run: node ../tools/news/fetch-news.mjs
+      - name: 数量兜底（太少就不发，保留昨天的榜单）
+        run: |
+          node -e "const j=require('./news/news.json');const d=j.domestic.length,w=j.world.length;console.log('国内',d,'国际',w);if(d<20||w<6){console.error('条数不足，放弃本次提交');process.exit(1)}"
+          ls -l news/news-body-*.json | head -3
+      - name: 提交
+        run: |
+          git config user.name 'news-bot'
+          git config user.email 'news-bot@users.noreply.github.com'
+          git add news/news.json news/news-body-*.json
+          git commit -m "每日新闻榜 $(TZ=Asia/Shanghai date +%F) 自动更新" || exit 0
+          git push
