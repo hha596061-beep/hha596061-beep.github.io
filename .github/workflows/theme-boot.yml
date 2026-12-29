@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 取回最新文件（plus3 v2 / 入口 v6.1）
+      - name: 取回最新文件（plus3 v3 / 入口 v6.2）
         run: |
           set -ex
           fetch () {
@@ -30,9 +30,9 @@ jobs:
             done
             [ "$ok" = "1" ] || { echo "download failed: $out"; exit 1; }
           }
-          fetch "https://aka.doubaocdn.com/s/7smzdFkDt5" /tmp/plus3.js "p3-2"
-          fetch "https://aka.doubaocdn.com/s/5kSq5ayJXv" /tmp/fix-scroll.js "plus3.js?v=2"
-          fetch "https://aka.doubaocdn.com/s/Z1SQEBP5gQ" /tmp/boot.mjs "import fs"
+          fetch "https://aka.doubaocdn.com/s/aZVt5zzz58" /tmp/plus3.js "p3-3"
+          fetch "https://aka.doubaocdn.com/s/flpILFVDHf" /tmp/fix-scroll.js "plus3.js?v=3"
+          fetch "https://aka.doubaocdn.com/s/rVq0hI51KI" /tmp/boot.mjs "import fs"
           node --check /tmp/plus3.js
           node --check /tmp/fix-scroll.js
           cp /tmp/plus3.js ./plus3.js
@@ -42,13 +42,13 @@ jobs:
         run: |
           set -ex
           node /tmp/boot.mjs
-          grep -c "fix-scroll.js?v=17" index.html
-          grep -c "plus3.js?v=2" fix-scroll.js
+          grep -c "fix-scroll.js?v=18" index.html
+          grep -c "plus3.js?v=3" fix-scroll.js
 
       - name: 提交
         run: |
           git config user.email bot@users.noreply.github.com
           git config user.name theme-boot
           git add plus3.js fix-scroll.js index.html
-          git commit -m "plus3 v2：手机「我的」页补待办/回收站/全站搜索入口" || echo "no change"
+          git commit -m "plus3 v3：我的页重绘后自动补回入口" || echo "no change"
           git push origin HEAD:main
