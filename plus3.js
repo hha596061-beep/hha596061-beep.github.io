@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-3' };
+  window.cdPlus3 = { ver: 'p3-4' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -659,11 +659,16 @@
 
   /* ---------------- 启动 ---------------- */
   function keyhook(e) {
+    /* 应用自己也监听 Ctrl+K（document 捕获阶段）会同时抢焦点：这里放到 window 捕获阶段，
+       抢在它前面拦下，避免两个搜索框一起弹。 */
     if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-      /* 应用自带的 Ctrl+K 只搜收藏，这里接管成全站搜索 */
-      e.preventDefault(); e.stopPropagation();
+      e.preventDefault();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation(); else e.stopPropagation();
       cmdPalette();
-    } else if (e.key === 'Escape') { killPalette(); }
+    } else if (e.key === 'Escape' && PL) {
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation(); else e.stopPropagation();
+      killPalette();
+    }
   }
 
   function boot() {
@@ -674,7 +679,7 @@
     offlineWatch();
     filterBar();
     applyFilter();
-    document.addEventListener('keydown', keyhook, true);
+    window.addEventListener('keydown', keyhook, true);
     setInterval(function () {
       watchDeletes();
       dockHook();
