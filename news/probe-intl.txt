@@ -1,0 +1,12 @@
+runner Tue Dec 29 00:35:43 UTC 2026
+200:18129 items=23  https://feeds.bbci.co.uk/news/world/rss.xml
+200:148090 items=45  https://www.theguardian.com/world/rss
+200:12533 items=14  https://rss.dw.com/rdf/rss-en-world
+200:12795 items=10  https://feeds.skynews.com/feeds/rss/world.xml
+200:39984 items=30  https://www.japantimes.co.jp/feed/
+200:38051 items=50  https://www.straitstimes.com/news/world/rss.xml
+200:14248 items=10  https://feeds.npr.org/1002/rss.xml
+200:13091 items=10  https://feeds.npr.org/1003/rss.xml
+200:257293 items=25  https://moxie.foxnews.com/google-publisher/health.xml
+404:103916 items=0  https://koreajoongangdaily.joins.com/rss
+200:81486 items=50  https://www.scmp.com/rss/91/feed
