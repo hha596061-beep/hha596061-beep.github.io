@@ -86,3 +86,10 @@ textarea, input, select{box-sizing:border-box!important}
 :root[data-cdtheme=light] .keys button.eq{background:#07C160!important;color:#FFFFFF!important;border-color:#07C160!important;font-weight:600!important}
 :root[data-cdtheme=light] .keys button.fn{color:#5A5A5A!important;font-weight:400!important}
 :root[data-cdtheme=light] .keys button.fn svg{opacity:.6!important}
+[data-cdtheme="dark"] .bk h3{font-size:13px!important;font-weight:600!important;line-height:1.35!important}
+[data-cdtheme="dark"] .bk .host{font-size:10.5px!important}
+[data-cdtheme="dark"] .bk-note{font-size:11.5px!important;line-height:1.45!important}
+[data-cdtheme="dark"] .bk-foot .act{font-size:12px!important}
+[data-cdtheme="dark"] .cnt{font-size:11px!important}
+[data-cdtheme="dark"] .watch-grid .chip{font-size:13px!important}
+[data-cdtheme="dark"] .cd-act{font-size:13px!important}
