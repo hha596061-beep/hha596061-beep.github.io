@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-5' };
+  window.cdPlus3 = { ver: 'p3-6' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -591,7 +591,7 @@
       + '<button class="cd-act" data-p3do="todo"><span class="ico info">✅</span><span class="txt"><b>待办<span data-p3cnt></span></b><i data-p3sub>今天该做的事、截止日与优先级</i></span></button>'
       + '<button class="cd-act" data-p3do="trash"><span class="ico info">🗑</span><span class="txt"><b>回收站</b><i data-p3trash>删掉的收藏和备忘，30 天内能捡回来</i></span></button>'
       + '<button class="cd-act" data-p3do="palette"><span class="ico info">🔍</span><span class="txt"><b>命令面板</b><i>收藏、备忘、待办、新闻一次搜完（Ctrl+K）</i></span></button>';
-    body.appendChild(box);
+    if (body.firstChild) body.insertBefore(box, body.firstChild); else body.appendChild(box);
     box.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-p3do]');
       if (!b) return;
