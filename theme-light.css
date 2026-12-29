@@ -93,3 +93,21 @@ textarea, input, select{box-sizing:border-box!important}
 [data-cdtheme="dark"] .cnt{font-size:11px!important}
 [data-cdtheme="dark"] .watch-grid .chip{font-size:13px!important}
 [data-cdtheme="dark"] .cd-act{font-size:13px!important}
+
+/* 字号整数化终版（2026-12-29）：半像素字号在 125%/150% 缩放下必然糊，这里把所有关键字号锁成整数 */
+html:root[data-cdtheme=light] .bk h3{font-size:16px!important;font-weight:600!important;line-height:1.45!important;letter-spacing:0!important}
+html:root[data-cdtheme=light] .bk .host{font-size:12px!important}
+html:root[data-cdtheme=light] .bk-note{font-size:14px!important;line-height:1.5!important;color:#7F7F7F!important}
+html:root[data-cdtheme=light] .bk-foot .pill{font-size:12px!important}
+html:root[data-cdtheme=light] .bk-foot .act{font-size:14px!important}
+html:root[data-cdtheme=light] .cnt{font-size:12px!important}
+html:root[data-cdtheme=light] .cd-act{font-size:14px!important}
+html:root[data-cdtheme=light] .bk{height:auto!important;min-height:0!important}
+[data-cdtheme="dark"] .bk h3{font-size:14px!important;font-weight:600!important;line-height:1.4!important}
+[data-cdtheme="dark"] .bk .host{font-size:12px!important}
+[data-cdtheme="dark"] .bk-note{font-size:13px!important;line-height:1.45!important}
+[data-cdtheme="dark"] .bk-foot .pill{font-size:11px!important}
+[data-cdtheme="dark"] .bk-foot .act{font-size:13px!important}
+[data-cdtheme="dark"] .cnt{font-size:12px!important}
+[data-cdtheme="dark"] .cd-act{font-size:14px!important}
+[data-cdtheme="dark"] .bk{height:auto!important;min-height:0!important}
