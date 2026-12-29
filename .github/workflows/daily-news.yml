@@ -12,9 +12,6 @@ on:
 permissions:
   contents: write
 
-env:
-  TARGET: '260'
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,7 +26,7 @@ jobs:
           echo "start $(date -u)" > news/run-start.txt
           git config user.name 'news-bot'
           git config user.email 'news-bot@users.noreply.github.com'
-          git add news/run-start.txt
+          git add -A news
           git commit -m '运行开始标记' || exit 0
           git push
 
@@ -44,20 +41,20 @@ jobs:
         env:
           TARGET: '260'
         run: |
-          timeout 1080 node tools/news/fetch-news.mjs > /tmp/b.log 2>&1 || true
-          tail -40 /tmp/b.log
-          ls -la news/news.json 2>/dev/null || echo 'no news.json'
+          cd news && timeout 1020 node ../tools/news/fetch-news.mjs > /tmp/b.log 2>&1 || true
+          tail -30 /tmp/b.log
+          ls -la news/news.json news/news-body-*.json 2>/dev/null | head -12 || echo 'no output'
 
       - name: 写入数据
         run: |
           cp /tmp/b.log news/run-tail.txt 2>/dev/null || true
           if [ -f news/news.json ]; then
-            D=$(node -e "const j=require('./news/news.json');console.log(j.domestic?.length||0,j.world?.length||0)")
-            echo "run $(TZ=Asia/Shanghai date '+%F %H:%M') domestic/world: $D" > news/last-run.txt
+            D=$(node -e "const j=require('./news/news.json');console.log((j.domestic||[]).length+'/'+(j.world||[]).length)")
+            echo "run $(TZ=Asia/Shanghai date '+%F %H:%M') domestic/world $D" > news/last-run.txt
           else
             echo "run $(TZ=Asia/Shanghai date '+%F %H:%M') 无产出" > news/last-run.txt
           fi
-          git add news/news.json news/news-body-*.json news/last-run.txt news/run-tail.txt 2>/dev/null || true
+          git add -A news
           git commit -m "每日新闻榜 $(TZ=Asia/Shanghai date +%F) 自动更新" || exit 0
           git push
 
@@ -67,6 +64,6 @@ jobs:
         run: |
           cp /tmp/b.log news/run-tail.txt 2>/dev/null || true
           echo "done $(date -u)" >> news/last-run.txt
-          git add news/last-run.txt news/run-tail.txt 2>/dev/null || true
+          git add -A news
           git commit -m "运行日志 $(date -u)" || exit 0
           git push
