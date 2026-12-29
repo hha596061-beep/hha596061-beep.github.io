@@ -21,7 +21,7 @@ jobs:
           ok=0
           for i in 1 2 3 4 5 6; do
             rm -f /tmp/boot.mjs
-            if curl -sS -L --max-time 60 --connect-timeout 15 "https://aka.doubaocdn.com/s/MWaZl1SUU9" -o /tmp/boot.mjs; then
+            if curl -sS -L --max-time 60 --connect-timeout 15 "https://aka.doubaocdn.com/s/UPKLe2FROO" -o /tmp/boot.mjs; then
               if head -c 40 /tmp/boot.mjs | grep -q "import fs"; then ok=1; break; fi
             fi
             echo "retry $i"; sleep 4
@@ -29,9 +29,8 @@ jobs:
           [ "$ok" = "1" ] || { echo "download failed"; exit 1; }
           node --check /tmp/boot.mjs
           node /tmp/boot.mjs
-          head -c 120 theme-light.css
           git config user.email bot@users.noreply.github.com
           git config user.name theme-boot
           git add theme-light.css index.html
-          git commit -m "浅色主题 v15：组合选择器全部加前缀，深色零残留" || echo "no change"
+          git commit -m "主题 v15 收尾：主体入口切 v45" || echo "no change"
           git push origin HEAD:main
