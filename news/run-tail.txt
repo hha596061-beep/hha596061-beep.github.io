@@ -1,0 +1,81 @@
+中国新闻网 30
+中国新闻网 30
+中国新闻网 30
+中国新闻网 30
+中国新闻网 30
+中国新闻网 15
+中国新闻网 22
+中国新闻网 7
+界面新闻 30
+界面新闻 30
+虎嗅 36
+虎嗅 36
+IT之家 60
+爱范儿 20
+Solidot 18
+中国新闻网·国际 30
+中国新闻网·国际 30
+韩联社·中文 99
+韩联社·中文 63
+韩联社·中文 23
+韩联社·中文 84
+韩联社·中文 16
+Yonhap 98
+Yonhap 39
+Yonhap 35
+Yonhap 50
+CBS News 19
+CBS News 17
+CBS News 19
+CBS News 18
+CBS News 17
+CBS News 26
+CBS News 28
+CBS News 19
+retry CBS News 0 HTTP 406
+retry CBS News 1 HTTP 406
+FAILED CBS News
+NPR 10
+NPR 10
+NPR 10
+NPR 10
+Rappler 10
+BBC 23
+retry Guardian 0 HTTP 403
+Guardian 45
+retry Guardian 0 HTTP 404
+retry Guardian 1 HTTP 404
+FAILED Guardian
+DW 13
+Sky News 10
+Japan Times 30
+Straits Times 50
+SCMP 50
+NPR 10
+NPR 10
+Fox News 25
+人民网英文 35
+人民网英文 27
+人民网英文 51
+人民网英文 8
+人民网英文 12
+滚动页 s/news2.html 100
+滚动页 s/news4.html 100
+滚动页 s/news3.html 100
+滚动页 s/news1.html 100
+滚动页 s/news6.html 100
+滚动页 s/news8.html 100
+滚动页 s/news5.html 100
+滚动页 s/news7.html 100
+滚动页 s/news9.html 100
+滚动页 /news10.html 100
+候选 domestic 1000 world 1086
+入选 domestic 1000 world 1086
+补摘要 26 / 500
+补摘要 5 / 131
+  抓取 504 / 1000 够格 265
+  长文 260 （候选 1000 ）
+  抓取 552 / 1086 够格 264
+  长文 260 （候选 1086 ）
+只留实用 domestic 28 world 22
+done domestic 28 world 22 bytes 11357 shardKB 31/0/0/0/0/54/0/0/0/0
