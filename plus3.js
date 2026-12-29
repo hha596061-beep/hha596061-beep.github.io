@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-2' };
+  window.cdPlus3 = { ver: 'p3-3' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -602,11 +602,8 @@
   }
 
   /* ---------------- 手机「我的」页入口 ---------------- */
-  function meHook() {
-    var host = document.querySelector('[data-for="cdAuth"]');
-    if (!host) return;
-    var page = host.closest('.mpage');
-    if (!page || page.querySelector('#p3me')) return;
+  function addMeCard(page) {
+    if (page.querySelector('#p3me')) return;
     var card = document.createElement('div');
     card.className = 'card me-group';
     card.id = 'p3me';
@@ -622,6 +619,18 @@
       else if (r.dataset.p3me === 'trash') trashPanel();
       else cmdPalette();
     });
+    refreshMeCount();
+  }
+  function meHook() {
+    var host = document.querySelector('[data-for="cdAuth"]');
+    var page = host && host.closest('.mpage');
+    if (!page) return;
+    /* 我的页每次切换都会重绘，这里盯着它，重绘后立刻把入口补回去 */
+    if (!page.__p3obs) {
+      page.__p3obs = 1;
+      try { new MutationObserver(function () { if (!page.querySelector('#p3me')) addMeCard(page); }).observe(page, { childList: true }); } catch (e) {}
+    }
+    addMeCard(page);
   }
   function refreshMeCount() {
     var c1 = document.querySelector('[data-p3mecnt]'), s1 = document.querySelector('[data-p3mesub]'), t1 = document.querySelector('[data-p3metrash]');

@@ -1,8 +1,9 @@
-/* fix-scroll.js — 站点入口加载器（v6.1，2026-12-29）
+/* fix-scroll.js — 站点入口加载器（v6.2，2026-12-29）
    滚动修复、存长图、资料库、每日新闻四块都在 CDN 上，这个文件只负责把它们挂上。
    v5.9：主体 v56，手机端备忘输入框提示液简化。
    v6.0：再接 plus3.js，新功能与主题无关地外挂加载。
-   v6.1：plus3 升 v2，补手机端「我的」页入口。 */
+   v6.1：plus3 升 v2，补手机端「我的」页入口。
+   v6.2：plus3 升 v3，我的页重绘后自动补回入口。 */
 (function () {
   if (window.__cdFixBoot || document.getElementById('cdFixScrollBoot')) return;
   window.__cdFixBoot = 1;
@@ -14,7 +15,7 @@
   /* v6.0 起再挂一层"顺手功能"模块：命令面板 / 回收站 / 待办 / 本机·云端筛选 / 剪贴板入库 */
   var s2 = document.createElement('script');
   s2.id = 'cdPlus3Boot';
-  s2.src = './plus3.js?v=2';
+  s2.src = './plus3.js?v=3';
   s2.async = false;
   (document.head || document.documentElement).appendChild(s2);
 })();
