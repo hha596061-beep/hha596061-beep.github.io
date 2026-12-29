@@ -12,14 +12,14 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: daily-news
-  cancel-in-progress: false
+  group: daily-news-v2
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     env:
-      TARGET: 900
+      TARGET: 450
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,8 +28,8 @@ jobs:
       - name: 取脚本（正文抽取 + 抓取过滤，规则在 CDN，改规则不用动仓库）
         run: |
           mkdir -p tools/news news
-          curl -sL --retry 3 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/cqAdHARYVt
-          curl -sL --retry 3 -o tools/news/extract.mjs   https://aka.doubaocdn.com/s/JGuNIvmv5I
+          curl -sL --retry 3 --max-time 60 -o tools/news/fetch-news.mjs https://aka.doubaocdn.com/s/mwDieVDyH9
+          curl -sL --retry 3 --max-time 60 -o tools/news/extract.mjs   https://aka.doubaocdn.com/s/JGuNIvmv5I
           node --check tools/news/fetch-news.mjs
       - name: 依赖
         run: npm install cheerio@1.0.0 --no-save --no-audit --no-fund
@@ -40,7 +40,7 @@ jobs:
         run: |
           node ../tools/news/fetch-news.mjs 2>&1 | tee run.log
           exit ${PIPESTATUS[0]}
-      - name: 运行记录（成功失败都留痕，方便排查）
+      - name: 运行记录（成功失败都留痕）
         if: always()
         run: |
           mkdir -p news
