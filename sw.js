@@ -6,8 +6,8 @@
    空内容不会报错，只会让 JS 静默失效——表现为"页面能打开，但登录、
    同步、推送全都没反应"，而且刷新多少次都一样。所以这里逐级回退：
    网络 → 同地址缓存 → 忽略查询串的缓存 → 抛出真实网络错误。 */
-const V = 'desk-v13';
-const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const V = 'desk-v14';
+const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './plus3.js', './theme-light.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -85,7 +85,13 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   let u;
   try { u = new URL(req.url); } catch (err) { return; }
-  if (u.origin !== self.location.origin) return;
+  /* 外站图标：收藏卡片的 favicon 走缓存优先，断网时也还能看见 */
+  if (u.origin !== self.location.origin) {
+    if (req.destination === 'image' || /favicon|\/ip3\/|\.(ico|png|svg|jpg|webp)(?:$|\?)/i.test(u.href)) {
+      e.respondWith(cacheFirst(req));
+    }
+    return;
+  }
 
   if (req.mode === 'navigate') {
     e.respondWith((async () => {

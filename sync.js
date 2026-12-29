@@ -24,6 +24,7 @@
     'currency-desk.order.v1',
     'currency-desk.favs.v1',
     'currency-desk.notes.v1',
+    'currency-desk.todo.v1',
     'currency-desk.removed-shared.v1'
   ];
 
