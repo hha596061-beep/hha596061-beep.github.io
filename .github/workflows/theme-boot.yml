@@ -19,14 +19,14 @@ jobs:
         run: |
           set -ex
           curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/UWvHz1dnqt" -o /tmp/body.js
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/YKBuvRVwNn" -o /tmp/gen.py
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/R5LRGV8IWD" -o /tmp/extra.css
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/6JXtfrcPul" -o /tmp/snippet.html
+          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/0FRE9TA39W" -o /tmp/gen.py
+          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/h3OaBUZUHW" -o /tmp/extra.css
+          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/8k4zzFHLUZ" -o /tmp/snippet.html
           wc -c /tmp/body.js /tmp/gen.py /tmp/extra.css /tmp/snippet.html
           python3 /tmp/gen.py
           head -c 120 theme-light.css
           git config user.email bot@users.noreply.github.com
           git config user.name theme-boot
           git add theme-light.css index.html
-          git commit -m "主题底层化：浅色样式前置到 head，首屏即定色" || echo "no change"
+          git commit -m "浅色主题 v13：遮罩去模糊、资料库白卡、深色输入框修正" || echo "no change"
           git push origin HEAD:main
