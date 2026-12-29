@@ -3,7 +3,7 @@
   if (window.cdNews || document.getElementById('cdNewsScript') || document.getElementById('cdNewsCfg')) return;
   var s = document.createElement('script');
   s.id = 'cdNewsCfg';
-  s.src = 'https://aka.doubaocdn.com/s/fkhJe4cq3t';
+  s.src = 'https://aka.doubaocdn.com/s/OYsn8THKE4';
   s.async = false;
   (document.head || document.documentElement).appendChild(s);
 })();
