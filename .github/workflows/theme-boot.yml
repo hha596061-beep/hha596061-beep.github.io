@@ -15,15 +15,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 生成 theme-light.css 并给首页加首屏定色
+      - name: 写入浅色主题文件与首屏定色
         run: |
           set -ex
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/UWvHz1dnqt" -o /tmp/body.js
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/ngSdhp0EwV" -o /tmp/gen.mjs
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/h3OaBUZUHW" -o /tmp/extra.css
-          curl --retry 4 --retry-all-errors --connect-timeout 20 -sL "https://aka.doubaocdn.com/s/GyTJSMNEih" -o /tmp/snippet.html
-          wc -c /tmp/body.js /tmp/gen.mjs /tmp/extra.css /tmp/snippet.html
-          node /tmp/gen.mjs
+          for i in 1 2 3 4 5; do
+            curl -sL --max-time 40 --retry 2 --retry-all-errors --connect-timeout 15 "https://aka.doubaocdn.com/s/m5qlitVPTC" -o /tmp/boot.mjs && [ -s /tmp/boot.mjs ] && break
+            echo "retry $i"
+            sleep 3
+          done
+          node --check /tmp/boot.mjs
+          node /tmp/boot.mjs
           head -c 120 theme-light.css
           git config user.email bot@users.noreply.github.com
           git config user.name theme-boot
