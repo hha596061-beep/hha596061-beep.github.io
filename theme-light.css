@@ -56,3 +56,15 @@ textarea, input, select{box-sizing:border-box!important}
   .cd-memo-inline .modal-foot{margin:12px -14px -12px!important;border-radius:0 0 10px 10px!important}
   .cd-memo-inline .cd-add{gap:10px!important}
 }
+
+/* 底部导航：两套主题都看得清 */
+.mtab-i{font-size:12px!important;letter-spacing:0!important}
+[data-cdtheme="dark"] .mtab-i{color:#9DB0CC!important}
+[data-cdtheme="dark"] .mtab-i.on{color:#3DDC97!important}
+[data-cdtheme="light"] .mtab-i{color:#7F7F7F!important}
+[data-cdtheme="light"] .mtab-i.on{color:#07C160!important}
+@media (max-width:520px){
+  input{max-width:100%!important}
+  .mpage .card{padding:12px!important}
+  .mpage .card .row, .mpage .srch{flex-wrap:wrap!important}
+}
