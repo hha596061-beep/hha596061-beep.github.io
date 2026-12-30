@@ -3,7 +3,7 @@
    由 fix-scroll.js 在主体脚本之后加载，不改动应用内部状态机。 */
 (function () {
   if (window.cdFxLive) return;
-  window.cdFxLive = { ver: 'f3' };
+  window.cdFxLive = { ver: 'f4' };
 
   var Q = 'fxUSDCNY,fxEURUSD,fxGBPUSD,fxUSDJPY,fxUSDHKD,fxAUDUSD,fxUSDCAD,fxUSDSGD,fxUSDCHF';
   var seq = 0, timer = null, busy = false;
@@ -75,6 +75,7 @@
       fx.updated = new Date();
       fx.source = '腾讯财经 · 实时';
       renderAll();
+      if (typeof syncAmounts === 'function') syncAmounts();
     } catch (err) { return false; }
     stamp(tickTime);
     return true;
