@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 取回最新文件（fx-live f2 / 入口 v6.8）
+      - name: 取回最新文件（fx-live f3 / 入口 v6.9）
         run: |
           set -ex
           fetch () {
@@ -30,9 +30,9 @@ jobs:
             done
             [ "$ok" = "1" ] || { echo "download failed: $out"; exit 1; }
           }
-          fetch "https://aka.doubaocdn.com/s/9FFjlJ0Jd8" /tmp/fx-live.js "ver: 'f2'"
-          fetch "https://aka.doubaocdn.com/s/JxqZlVlHzS" /tmp/fix-scroll.js "fx-live.js?v=2"
-          fetch "https://aka.doubaocdn.com/s/V7ghUPTG42" /tmp/boot.mjs "import fs"
+          fetch "https://aka.doubaocdn.com/s/7x0ADXUz0U" /tmp/fx-live.js "ver: 'f3'"
+          fetch "https://aka.doubaocdn.com/s/qUv37dJZBk" /tmp/fix-scroll.js "fx-live.js?v=3"
+          fetch "https://aka.doubaocdn.com/s/raiVMRih4o" /tmp/boot.mjs "import fs"
           node --check /tmp/fx-live.js
           node --check /tmp/fix-scroll.js
           cp /tmp/fx-live.js ./fx-live.js
@@ -42,12 +42,12 @@ jobs:
         run: |
           set -ex
           node /tmp/boot.mjs
-          grep -c "fix-scroll.js?v=24" index.html
+          grep -c "fix-scroll.js?v=25" index.html
 
       - name: 提交
         run: |
           git config user.email bot@users.noreply.github.com
           git config user.name theme-boot
           git add fx-live.js fix-scroll.js index.html
-          git commit -m "fx-live f2：副标显示刷新时刻与报价时刻" || echo "no change"
+          git commit -m "fx-live f3：副标数据源改实时口径" || echo "no change"
           git push origin HEAD:main
