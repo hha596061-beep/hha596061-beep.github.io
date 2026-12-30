@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-6' };
+  window.cdPlus3 = { ver: 'p3-7' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -88,6 +88,12 @@
     '.p3-dark .p3-box{background:#0f1725;border-color:rgba(255,255,255,.10)}',
     '.p3-dark .p3-mask{background:rgba(0,0,0,.55)}',
     '.p3-dark .p3-q input,.p3-dark .p3-add input[type=text],.p3-dark .p3-add input[type=date],.p3-dark .p3-add select{background:#141c2b;border-color:rgba(255,255,255,.12);color:#eaf0fb}',
+    '/* v7：卡片上的「云端 / 本机」角标在浅色下加深，深色保持亮蓝 */',
+    '.bk-nm .src{font-weight:600!important;letter-spacing:.02em!important;font-size:9.5px!important;padding:1px 5px!important;border-radius:5px!important;line-height:15px!important}',
+    'html[data-cdtheme="light"] .bk-nm .src.cloud{color:#0a5fc0!important;background:#e6f1ff!important;border-color:#a4caf5!important}',
+    'html[data-cdtheme="light"] .bk-nm .src.local{color:#5b6473!important;background:#f0f2f5!important;border-color:#dbe1e8!important}',
+    'html[data-cdtheme="dark"] .bk-nm .src.cloud{color:#9edbff!important;background:rgba(40,150,235,.22)!important;border-color:rgba(75,175,248,.62)!important}',
+    'html[data-cdtheme="dark"] .bk-nm .src.local{color:#a4b1c3!important;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.18)!important}',
     '@media(max-width:520px){.p3-box{margin:6vh auto 0;max-height:82vh}.p3-q input{font-size:13px}}'
   ].join('');
   var st = document.createElement('style');
@@ -671,7 +677,45 @@
     }
   }
 
+  /* ---------------- 一次性补几家常看站点 ---------------- */
+  function normU(u) {
+    return String(u || '').toLowerCase().replace(/https?:\/\//, '').replace(/\/+$/, '').replace(/^www\./, '');
+  }
+  var SEED = [
+    { title: 'Facebook', url: 'https://www.facebook.com', note: '海外社交主页，看动态和公共主页。', tag: '娱乐' },
+    { title: 'Messenger', url: 'https://www.messenger.com', note: 'Facebook 私信网页版，不用装客户端。', tag: '娱乐' },
+    { title: 'Telegram', url: 'https://web.telegram.org', note: '纸飞机网页版，频道与文件传输都稳。', tag: '工具' },
+    { title: 'WhatsApp', url: 'https://web.whatsapp.com', note: '扫码登录的网页版，海外沟通用。', tag: '生活' },
+    { title: 'Instagram', url: 'https://www.instagram.com', note: '图片与短视频，看海外账号动态。', tag: '娱乐' },
+    { title: 'X (Twitter)', url: 'https://x.com', note: '实时资讯与行业账号，消息最快。', tag: '资讯' },
+    { title: 'YouTube', url: 'https://www.youtube.com', note: '视频检索与教程，可开字幕。', tag: '娱乐' },
+    { title: 'Discord', url: 'https://discord.com/app', note: '社群与语音频道网页版。', tag: '工具' }
+  ];
+  function seedSites() {
+    var flag = 'currency-desk.seed7.v1';
+    if (g(flag, '') === 'ok') return;
+    var arr = bms();
+    var have = arr.map(function (x) { return normU(x.url); });
+    var added = 0, now = Date.now();
+    for (var i = 0; i < SEED.length; i++) {
+      var it = SEED[i];
+      if (have.indexOf(normU(it.url)) >= 0) continue;
+      arr.unshift({
+        id: 'b' + (now + i) + Math.random().toString(36).slice(2, 6),
+        title: it.title, url: it.url, note: it.note, tag: it.tag,
+        fav: false, created: now + i
+      });
+      added++;
+    }
+    s(flag, 'ok');
+    if (added) {
+      js(K.BM, arr);
+      setTimeout(function () { try { location.reload(); } catch (e) {} }, 500);
+    }
+  }
+
   function boot() {
+    seedSites();
     purgeTrash(trash());
     snapshotWithItems();
     hookPaste();
