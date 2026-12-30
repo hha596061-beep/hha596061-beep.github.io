@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-7' };
+  window.cdPlus3 = { ver: 'p3-8' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -94,7 +94,9 @@
     'html[data-cdtheme="light"] .bk-nm .src.local{color:#5b6473!important;background:#f0f2f5!important;border-color:#dbe1e8!important}',
     'html[data-cdtheme="dark"] .bk-nm .src.cloud{color:#9edbff!important;background:rgba(40,150,235,.22)!important;border-color:rgba(75,175,248,.62)!important}',
     'html[data-cdtheme="dark"] .bk-nm .src.local{color:#a4b1c3!important;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.18)!important}',
-    '@media(max-width:520px){.p3-box{margin:6vh auto 0;max-height:82vh}.p3-q input{font-size:13px}}'
+    '@media(max-width:520px){.p3-box{margin:6vh auto 0;max-height:82vh}.p3-q input{font-size:13px}}',
+    '/* v8：手机端标签栏换成两行铺开，娱乐/生活/＋标签不再被挤出屏幕 */',
+    '@media(max-width:560px){#tagBar{flex-wrap:wrap!important;overflow:visible!important;height:auto!important;row-gap:6px!important}#tagBar>*{flex:0 0 auto!important}}'
   ].join('');
   var st = document.createElement('style');
   st.id = 'cdPlus3Css';
