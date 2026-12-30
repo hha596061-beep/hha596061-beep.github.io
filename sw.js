@@ -6,8 +6,8 @@
    空内容不会报错，只会让 JS 静默失效——表现为"页面能打开，但登录、
    同步、推送全都没反应"，而且刷新多少次都一样。所以这里逐级回退：
    网络 → 同地址缓存 → 忽略查询串的缓存 → 抛出真实网络错误。 */
-const V = 'desk-v14';
-const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './plus3.js', './theme-light.css'];
+const V = 'desk-v15';
+const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './plus3.js', './fx-live.js', './theme-light.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
