@@ -2,7 +2,7 @@
    全部通过 localStorage 与应用已公开的 API 工作，不改动原页面内部状态机。 */
 (function () {
   if (window.cdPlus3) return;
-  window.cdPlus3 = { ver: 'p3-9' };
+  window.cdPlus3 = { ver: 'p3-12' };
 
   var K = {
     BM: 'currency-desk.bookmarks.v2',
@@ -97,7 +97,11 @@
     '@media(max-width:520px){.p3-box{margin:6vh auto 0;max-height:82vh}.p3-q input{font-size:13px}}',
     '/* v8/v9：标签栏铺开换行，窄窗口（手机和电脑小窗）都不会把娱乐挤到屏幕外 */',
     '#tagBar{flex-wrap:wrap!important;overflow:visible!important;height:auto!important;row-gap:6px!important}',
-    '#tagBar>*{flex:0 0 auto!important}'
+    '#tagBar>*{flex:0 0 auto!important}',
+    '/* v10：两列布局时卡片改为自适应高度，窄窗口里描述不再被切掉半行 */',
+    '@media(max-width:1200px){#bmGrid{grid-auto-rows:auto!important}.bk{height:auto!important;min-height:132px}}',
+    '/* v11：窄窗口的网址页抬头不许被挤成竖排，标题整块不压缩，放不下就换行 */',
+    '@media(max-width:1220px){.bm-head{flex-wrap:wrap!important;row-gap:8px!important}.bm-title{flex:0 0 auto!important}.bm-title h2,.bm-title .cnt,#cdSync,.bm-title{white-space:nowrap!important}}'
   ].join('');
   var st = document.createElement('style');
   st.id = 'cdPlus3Css';
@@ -717,8 +721,29 @@
     }
   }
 
+  /* 窄窗口（电脑小窗口 / 缩放后）让网址页抬头自动换行，标题和新增按钮都不被挤裁 */
+  function headFit() {
+    var h = document.querySelector('.bm-head');
+    if (!h) return;
+    var t = document.querySelector('.bm-title');
+    var narrow = window.innerWidth <= 1220;
+    try {
+      if (narrow) {
+        h.style.setProperty('flex-wrap', 'wrap', 'important');
+        h.style.setProperty('row-gap', '10px', 'important');
+        if (t) t.style.setProperty('flex', '0 0 auto', 'important');
+      } else {
+        h.style.removeProperty('flex-wrap');
+        h.style.removeProperty('row-gap');
+        if (t) t.style.removeProperty('flex');
+      }
+    } catch (e) {}
+  }
+
   function boot() {
     seedSites();
+    headFit();
+    window.addEventListener('resize', function () { headFit(); });
     purgeTrash(trash());
     snapshotWithItems();
     hookPaste();
@@ -729,6 +754,7 @@
     window.addEventListener('keydown', keyhook, true);
     setInterval(function () {
       watchDeletes();
+      headFit();
       dockHook();
       refreshDockCount();
       meHook();
