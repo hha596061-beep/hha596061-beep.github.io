@@ -3,7 +3,7 @@
    由 fix-scroll.js 在主体脚本之后加载，不改动应用内部状态机。 */
 (function () {
   if (window.cdFxLive) return;
-  window.cdFxLive = { ver: 'f4' };
+  window.cdFxLive = { ver: 'f5' };
 
   var Q = 'fxUSDCNY,fxEURUSD,fxGBPUSD,fxUSDJPY,fxUSDHKD,fxAUDUSD,fxUSDCAD,fxUSDSGD,fxUSDCHF';
   var seq = 0, timer = null, busy = false;
@@ -86,10 +86,19 @@
     if (!el) return;
     var d = new Date();
     el.textContent = '刷新于 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
-      + ' · 报价 ' + (tick || '—') + ' · 腾讯财经';
+      + ' · 报价 ' + (tick || '—');
     el.setAttribute('title', '9 个常看币种为腾讯财经实时报价；其余币种仍是每日参考价');
     var src = document.getElementById('metaSrc');
-    if (src && src.textContent !== '9 个常看币种实时 · 其余每日参考') src.textContent = '9 个常看币种实时 · 其余每日参考';
+    if (src && src.textContent !== '腾讯财经 · 实时报价') src.textContent = '腾讯财经 · 实时报价';
+    var wrap = el.parentNode;
+    if (wrap && !wrap.__cdFxTidy) {
+      wrap.__cdFxTidy = 1;
+      var kids = wrap.children;
+      for (var i = 0; i < kids.length; i++) {
+        var c = kids[i];
+        if (c.tagName === 'SPAN' && /仅供参考/.test(c.textContent)) c.style.display = 'none';
+      }
+    }
   }
 
   /* 应用自己重绘后（比如点刷新按钮）会把 metaTime 写回旧日期，这里盯着改回来 */
