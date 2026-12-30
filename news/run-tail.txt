@@ -1,40 +1,35 @@
+中国新闻网 29
 中国新闻网 30
 中国新闻网 30
 中国新闻网 30
 中国新闻网 30
-中国新闻网 30
-中国新闻网 15
+中国新闻网 9
 中国新闻网 22
-中国新闻网 7
-retry 界面新闻 0 fetch failed
-retry 界面新闻 1 fetch failed
-FAILED 界面新闻
-retry 界面新闻 0 fetch failed
-retry 界面新闻 1 fetch failed
-FAILED 界面新闻
-retry 虎嗅 0 The operation was aborted due to timeout
-虎嗅 38
-虎嗅 38
+中国新闻网 10
+界面新闻 30
+界面新闻 30
+虎嗅 73
+虎嗅 73
 IT之家 60
 爱范儿 20
-Solidot 18
+Solidot 20
 中国新闻网·国际 30
 中国新闻网·国际 30
 韩联社·中文 99
-韩联社·中文 63
-韩联社·中文 23
-韩联社·中文 84
-韩联社·中文 16
-Yonhap 99
+韩联社·中文 60
+韩联社·中文 24
+韩联社·中文 87
+韩联社·中文 19
+Yonhap 98
 Yonhap 39
 Yonhap 36
-Yonhap 50
-CBS News 19
-CBS News 17
-CBS News 19
+Yonhap 54
+CBS News 16
+CBS News 20
 CBS News 18
-CBS News 17
-CBS News 26
+CBS News 18
+CBS News 16
+CBS News 27
 CBS News 28
 CBS News 19
 CBS News 29
@@ -43,13 +38,13 @@ NPR 10
 NPR 10
 NPR 10
 Rappler 10
-BBC 23
+BBC 28
 retry Guardian 0 HTTP 403
 Guardian 45
 retry Guardian 0 HTTP 404
 retry Guardian 1 HTTP 404
 FAILED Guardian
-DW 13
+DW 12
 Sky News 10
 Japan Times 30
 Straits Times 50
@@ -62,23 +57,24 @@ Fox News 25
 人民网英文 51
 人民网英文 8
 人民网英文 12
-滚动页 s/news4.html 100
 滚动页 s/news2.html 100
+滚动页 s/news4.html 100
 滚动页 s/news3.html 100
-滚动页 s/news1.html 100
+滚动页 s/news1.html 99
+滚动页 s/news7.html 100
 滚动页 s/news5.html 100
 滚动页 s/news8.html 100
-滚动页 s/news7.html 100
 滚动页 s/news6.html 100
 滚动页 s/news9.html 100
 滚动页 /news10.html 100
-候选 domestic 962 world 1116
-入选 domestic 962 world 1116
-补摘要 26 / 500
-补摘要 5 / 131
-  抓取 504 / 962 够格 270
-  长文 260 （候选 962 ）
-  抓取 552 / 1116 够格 265
-  长文 260 （候选 1116 ）
-只留实用 domestic 27 world 12
-done domestic 27 world 12 bytes 8034 shardKB 30/0/0/0/0/28/0/0/0/0
+候选 domestic 1076 world 1096
+入选 domestic 1076 world 1096
+补摘要 22 / 500
+补摘要 4 / 114
+  抓取 552 / 1076 够格 271
+  长文 260 （候选 1076 ）
+  抓取 600 / 1096 够格 241
+  抓取 672 / 1096 够格 266
+  长文 260 （候选 1096 ）
+只留实用 domestic 38 world 16
+done domestic 38 world 16 bytes 11765 shardKB 40/0/0/0/0/43/0/0/0/0
