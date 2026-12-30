@@ -3,7 +3,7 @@
    由 fix-scroll.js 在主体脚本之后加载，不改动应用内部状态机。 */
 (function () {
   if (window.cdFxLive) return;
-  window.cdFxLive = { ver: 'f5' };
+  window.cdFxLive = { ver: 'f6' };
 
   var Q = 'fxUSDCNY,fxEURUSD,fxGBPUSD,fxUSDJPY,fxUSDHKD,fxAUDUSD,fxUSDCAD,fxUSDSGD,fxUSDCHF';
   var seq = 0, timer = null, busy = false;
@@ -93,11 +93,10 @@
     var wrap = el.parentNode;
     if (wrap && !wrap.__cdFxTidy) {
       wrap.__cdFxTidy = 1;
-      var kids = wrap.children;
-      for (var i = 0; i < kids.length; i++) {
-        var c = kids[i];
-        if (c.tagName === 'SPAN' && /仅供参考/.test(c.textContent)) c.style.display = 'none';
-      }
+      var kids = wrap.children, srcIdx = -1, i;
+      for (i = 0; i < kids.length; i++) if (kids[i].id === 'metaSrc') srcIdx = i;
+      /* metaSrc 之后的分隔符和「仅供参考」都收起来，副标只留一行 */
+      if (srcIdx > -1) for (i = srcIdx + 1; i < kids.length; i++) kids[i].style.display = 'none';
     }
   }
 
