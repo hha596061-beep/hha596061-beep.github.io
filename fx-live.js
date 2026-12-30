@@ -3,7 +3,7 @@
    由 fix-scroll.js 在主体脚本之后加载，不改动应用内部状态机。 */
 (function () {
   if (window.cdFxLive) return;
-  window.cdFxLive = { ver: 'f1' };
+  window.cdFxLive = { ver: 'f2' };
 
   var Q = 'fxUSDCNY,fxEURUSD,fxGBPUSD,fxUSDJPY,fxUSDHKD,fxAUDUSD,fxUSDCAD,fxUSDSGD,fxUSDCHF';
   var seq = 0, timer = null, busy = false;
@@ -85,7 +85,7 @@
     if (!el) return;
     var d = new Date();
     el.textContent = '刷新于 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
-      + ' · 实时' + (tick ? '（报价 ' + tick + '）' : '');
+      + ' · 报价 ' + (tick || '—') + ' · 腾讯财经';
     el.setAttribute('title', '9 个常看币种为腾讯财经实时报价；其余币种仍是每日参考价');
   }
 
