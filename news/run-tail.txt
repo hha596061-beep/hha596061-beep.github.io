@@ -3,42 +3,42 @@
 中国新闻网 30
 中国新闻网 30
 中国新闻网 30
-中国新闻网 10
+中国新闻网 8
 中国新闻网 22
 中国新闻网 13
 界面新闻 30
 界面新闻 30
-虎嗅 35
-虎嗅 35
+虎嗅 24
+虎嗅 24
 IT之家 60
 爱范儿 20
 Solidot 20
 中国新闻网·国际 30
 中国新闻网·国际 30
 韩联社·中文 103
-韩联社·中文 56
-韩联社·中文 26
-韩联社·中文 85
-韩联社·中文 16
+韩联社·中文 49
+韩联社·中文 22
+韩联社·中文 84
+韩联社·中文 19
 Yonhap 102
-Yonhap 37
-Yonhap 34
-Yonhap 50
-CBS News 18
-CBS News 18
-CBS News 22
+Yonhap 32
+Yonhap 32
+Yonhap 49
+CBS News 15
+CBS News 21
+CBS News 23
 CBS News 18
 CBS News 16
-CBS News 25
+CBS News 26
 CBS News 28
-CBS News 17
+CBS News 19
 CBS News 29
 NPR 10
 NPR 10
 NPR 10
 NPR 10
 Rappler 10
-BBC 37
+BBC 41
 retry Guardian 0 HTTP 403
 Guardian 45
 retry Guardian 0 HTTP 404
@@ -57,24 +57,24 @@ Fox News 25
 人民网英文 51
 人民网英文 8
 人民网英文 12
+滚动页 s/news4.html 100
 滚动页 s/news3.html 100
 滚动页 s/news2.html 100
-滚动页 s/news4.html 99
 滚动页 s/news1.html 100
-滚动页 s/news7.html 100
-滚动页 s/news8.html 100
 滚动页 s/news6.html 100
 滚动页 s/news5.html 100
+滚动页 s/news8.html 100
+滚动页 s/news7.html 100
 滚动页 /news10.html 100
-滚动页 s/news9.html 100
-候选 domestic 1074 world 1058
-入选 domestic 1074 world 1058
-补摘要 16 / 500
-补摘要 5 / 81
-  抓取 480 / 1074 够格 260
-  长文 260 （候选 1074 ）
-  抓取 600 / 1058 够格 244
-  抓取 648 / 1058 够格 264
-  长文 260 （候选 1058 ）
-只留实用 domestic 36 world 24
-done domestic 36 world 24 bytes 12507 shardKB 40/0/0/0/0/69/0/0/0/0
+滚动页 s/news9.html 99
+候选 domestic 1054 world 1054
+入选 domestic 1054 world 1054
+补摘要 12 / 500
+补摘要 5 / 74
+  抓取 528 / 1054 够格 262
+  长文 260 （候选 1054 ）
+  抓取 600 / 1054 够格 219
+  抓取 720 / 1054 够格 265
+  长文 260 （候选 1054 ）
+只留实用 domestic 39 world 18
+done domestic 39 world 18 bytes 11550 shardKB 43/0/0/0/0/52/0/0/0/0
